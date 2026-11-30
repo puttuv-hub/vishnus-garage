@@ -16,7 +16,7 @@
     <link rel="manifest" id="pwa-manifest">
 
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com">        // Vishnu’s Garage multi-vehicle upgrade: legacy data migration + vehicle-specific log snapshots.\n    </script>
     
     <!-- Google Fonts: Inter & JetBrains Mono for Odometer/Metrics -->
     <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
@@ -151,6 +151,10 @@
 
     <!-- Main Content Container -->
     <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+        <div class="rounded-xl border border-hero-border bg-hero-card p-3 flex items-center gap-2">
+            <button onclick="switchVehiclePrompt()" class="flex-1 text-left text-xs font-semibold text-white bg-hero-elevated border border-hero-border rounded-lg px-3 py-2">🚲 Switch vehicle</button>
+            <button onclick="addVehiclePrompt()" class="text-xs font-bold text-white bg-hero-red rounded-lg px-3 py-2">＋ Add vehicle</button>
+        </div>
 
         <!-- Install App Prompt Banner (Dismissible) -->
         <div id="install-banner" class="rounded-2xl bg-gradient-to-r from-hero-card to-hero-elevated border border-hero-red/40 p-3.5 flex items-center justify-between gap-3 shadow-lg">
@@ -519,6 +523,10 @@
                                 <option value="Accelerator / Throttle Cable">Accelerator Cable</option>
                                 <option value="Front Fork Oil & Oil Seals">Front Fork Oil & Seals</option>
                                 <option value="Headlight Bulb 12V 35/35W">Headlight Bulb 35/35W</option>
+                                <option value="Side Mirror (Left)">Left Side Mirror</option><option value="Side Mirror (Right)">Right Side Mirror</option><option value="Rear View Mirrors Pair">Mirror Pair</option>
+                                <option value="Front Indicator / Turn Signal (Left)">Front Left Indicator</option><option value="Front Indicator / Turn Signal (Right)">Front Right Indicator</option><option value="Rear Indicator / Turn Signal (Left)">Rear Left Indicator</option><option value="Rear Indicator / Turn Signal (Right)">Rear Right Indicator</option>
+                                <option value="Tail Lamp / Brake Light">Tail / Brake Lamp</option><option value="Horn">Horn</option><option value="Indicator Relay">Indicator Relay</option><option value="Wiring / Connector Repair">Wiring / Connector</option>
+                                <option value="Front Brake Cable">Front Brake Cable</option><option value="Rear Brake Cable">Rear Brake Cable</option><option value="Speedometer Cable">Speedometer Cable</option><option value="Kick Starter Lever">Kick Starter Lever</option><option value="Gear Lever">Gear Lever</option><option value="Clutch Lever">Clutch Lever</option><option value="Brake Lever">Brake Lever</option><option value="Handlebar Grips">Handlebar Grips</option><option value="Footrests / Foot Pegs">Footrests</option><option value="Seat / Seat Cover">Seat / Seat Cover</option><option value="Mudguard">Mudguard</option><option value="Wheel Bearing">Wheel Bearing</option><option value="Fork Seal">Fork Seal</option><option value="Tube">Tube</option><option value="Tyre">Tyre</option><option value="Engine Oil">Engine Oil</option><option value="Oil Seal / Gasket">Oil Seal / Gasket</option><option value="Custom Part">Custom Part</option>
                             </select>
                             <input type="text" id="part-name" required placeholder="Part Name" class="w-1/2 bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm text-white">
                         </div>
@@ -703,8 +711,8 @@
             const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#E31E24"/><path d="M130 100h75v125h102V100h75v312h-75V285H205v127h-75V100z" fill="#ffffff"/></svg>`;
             const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
             const manifest = {
-                name: "Hero HF Deluxe 2016 Bike Log",
-                short_name: "HF Deluxe",
+                name: "Vishnu’s Garage",
+                short_name: "Garage",
                 start_url: ".",
                 display: "standalone",
                 background_color: "#0D0F12",
@@ -747,19 +755,46 @@
         let appState = loadState();
         let currentPartsSubTab = 'todo';
 
+        // Multi-vehicle compatibility layer: preserve the original HF Deluxe state and legacy Firebase document.
+        function stateSnapshot(st) { return { bike: st.bike, fuelLogs: st.fuelLogs || [], serviceLogs: st.serviceLogs || [], partsTodo: st.partsTodo || [], partsDone: st.partsDone || [] }; }
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return JSON.parse(JSON.stringify(defaultState));
-                return JSON.parse(raw);
-            } catch (e) {
-                return JSON.parse(JSON.stringify(defaultState));
-            }
+                const st = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(defaultState));
+                if (!st.vehicles || !Array.isArray(st.vehicles) || !st.vehicles.length) {
+                    const legacy = stateSnapshot(st);
+                    st.activeVehicleId = 'hf-deluxe-2016';
+                    st.vehicles = [{ id: st.activeVehicleId, name: 'Hero HF Deluxe 2016', make: 'Hero', model: 'HF Deluxe', year: '2016', fuel: 'Petrol', state: legacy }];
+                }
+                const active = st.vehicles.find(v => v.id === st.activeVehicleId) || st.vehicles[0];
+                st.activeVehicleId = active.id;
+                Object.assign(st, stateSnapshot(active.state));
+                return st;
+            } catch (e) { return JSON.parse(JSON.stringify(defaultState)); }
         }
-
         function saveState() {
+            const active = appState.vehicles?.find(v => v.id === appState.activeVehicleId);
+            if (active) active.state = stateSnapshot(appState);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             renderAll();
+        }
+        function switchVehiclePrompt() {
+            const list = (appState.vehicles || []).map((v, i) => `${i + 1}. ${v.name} (${v.year || 'year n/a'})`).join('\n');
+            const choice = prompt('Choose vehicle number:\n' + list);
+            if (choice === null) return;
+            const idx = Number(choice) - 1;
+            if (!Number.isInteger(idx) || idx < 0 || idx >= appState.vehicles.length) { showToast('Invalid vehicle selection', 'error'); return; }
+            const current = appState.vehicles.find(v => v.id === appState.activeVehicleId);
+            if (current) current.state = stateSnapshot(appState);
+            const next = appState.vehicles[idx]; appState.activeVehicleId = next.id; Object.assign(appState, stateSnapshot(next.state)); saveState();
+            showToast('Switched to ' + next.name);
+        }
+        function addVehiclePrompt() {
+            const name = prompt('Vehicle name (e.g., Honda Activa 6G):'); if (!name || !name.trim()) return;
+            const make = prompt('Brand / manufacturer:', '') || ''; const model = prompt('Model:', '') || name; const year = prompt('Year:', '') || ''; const reg = prompt('Registration number (optional):') || ''; const odoRaw = prompt('Current odometer in km:', '0'); const odo = Math.max(0, parseInt(odoRaw || '0', 10) || 0); const fuel = prompt('Fuel type (Petrol/Diesel/Electric):', 'Petrol') || 'Petrol';
+            const empty = { bike: { odometer: odo, regNumber: reg || `${name} • ${year}`, lastChainLubeOdo: odo, bannerDismissed: true }, fuelLogs: [], serviceLogs: [], partsTodo: [], partsDone: [] };
+            const id = 'vehicle-' + Date.now(); const record = { id, name: name.trim(), make, model, year, fuel, state: empty };
+            const active = appState.vehicles.find(v => v.id === appState.activeVehicleId); if (active) active.state = stateSnapshot(appState); appState.vehicles.push(record); appState.activeVehicleId = id; Object.assign(appState, stateSnapshot(empty)); saveState(); showToast('Vehicle added');
         }
 
         // 3. Toast Notification System (No alert())
@@ -1109,7 +1144,7 @@
             const a = document.createElement('a');
             const dateTag = new Date().toISOString().split('T')[0];
             a.href = url;
-            a.download = `HF_Deluxe_2016_Backup_${dateTag}.json`;
+            a.download = `Vishnus_Garage_Backup_${dateTag}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast('Backup JSON downloaded to your phone!');
@@ -1123,7 +1158,7 @@
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (imported && imported.bike && Array.isArray(imported.fuelLogs)) {
-                        appState = imported;
+                        appState = imported; if (!appState.vehicles) { appState.vehicles = [{ id: 'hf-deluxe-2016', name: 'Hero HF Deluxe 2016', make: 'Hero', model: 'HF Deluxe', year: '2016', fuel: 'Petrol', state: stateSnapshot(imported) }]; appState.activeVehicleId = 'hf-deluxe-2016'; }
                         saveState();
                         closeModal('backup-modal');
                         showToast('Bike logs restored successfully!');
@@ -1139,6 +1174,7 @@
 
         function resetDemoData() {
             appState = JSON.parse(JSON.stringify(defaultState));
+            appState.activeVehicleId = 'hf-deluxe-2016'; appState.vehicles = [{id:appState.activeVehicleId,name:'Hero HF Deluxe 2016',make:'Hero',model:'HF Deluxe',year:'2016',fuel:'Petrol',state:stateSnapshot(appState)}];
             saveState();
             closeModal('backup-modal');
             showToast('Reset to default 2016 HF Deluxe sample data');
@@ -1148,6 +1184,8 @@
         function renderAll() {
             const currentOdo = appState.bike.odometer;
             document.getElementById('header-reg-text').textContent = appState.bike.regNumber;
+            const activeVehicle = appState.vehicles?.find(v => v.id === appState.activeVehicleId);
+            if (activeVehicle) { const h1 = document.querySelector('header h1'); if (h1) h1.textContent = activeVehicle.name + ' ' + (activeVehicle.year || ''); document.title = activeVehicle.name + ' | Vishnu’s Garage'; }
             document.getElementById('install-banner').classList.toggle('hidden', !!appState.bike.bannerDismissed);
 
             // Format Odometer with leading zero like classic analog/digital cluster
@@ -1170,6 +1208,9 @@
             const totalSrvCost = appState.serviceLogs.reduce((sum, s) => sum + (s.cost || 0), 0);
             const totalPartsCost = appState.partsDone.reduce((sum, p) => sum + (p.cost || 0), 0);
             document.getElementById('dash-total-maint-cost').textContent = `₹${Math.round(totalSrvCost + totalPartsCost).toLocaleString()}`;
+            const allCosts = totalFuelCost + totalSrvCost + totalPartsCost;
+            const travelled = Math.max(0, currentOdo - (appState.fuelLogs.length ? Math.min(...appState.fuelLogs.map(f => f.odo)) : currentOdo));
+            const costKmEl = document.getElementById('dash-cost-per-km'); if (costKmEl && travelled > 0) costKmEl.textContent = `₹${(allCosts / travelled).toFixed(2)} all-cost/km`;  
 
             // Estimate Fuel Left in 9.6L Tank since last Full Tank
             const lastFull = appState.fuelLogs.find(f => f.fullTank);
@@ -1475,7 +1516,7 @@
          const snap=await ref.get({source:'server'});
          if(snap.exists && snap.data().appState){
            // Existing cloud copy is authoritative at sign-in; app state schema is unchanged.
-           appState=snap.data().appState; localStorage.setItem(STORAGE_KEY,JSON.stringify(appState)); renderAll();
+           appState=snap.data().appState; if(!appState.vehicles){appState.activeVehicleId='hf-deluxe-2016';appState.vehicles=[{id:appState.activeVehicleId,name:'Hero HF Deluxe 2016',make:'Hero',model:'HF Deluxe',year:'2016',fuel:'Petrol',state:{bike:appState.bike,fuelLogs:appState.fuelLogs||[],serviceLogs:appState.serviceLogs||[],partsTodo:appState.partsTodo||[],partsDone:appState.partsDone||[]}}];} const active=appState.vehicles.find(v=>v.id===appState.activeVehicleId)||appState.vehicles[0];appState.activeVehicleId=active.id;Object.assign(appState,{bike:active.state.bike,fuelLogs:active.state.fuelLogs||[],serviceLogs:active.state.serviceLogs||[],partsTodo:active.state.partsTodo||[],partsDone:active.state.partsDone||[]}); localStorage.setItem(STORAGE_KEY,JSON.stringify(appState)); renderAll();
            status('Cloud data loaded. Sync is active for this account.');
          }else{
            await ref.set({appState:appState,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
