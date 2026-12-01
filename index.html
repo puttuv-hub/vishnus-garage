@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vishnu’s Garage — Multi-Bike Log & Maintenance</title>
+    
+    <!-- PWA & Mobile Native App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Vishnu's Garage">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f1115">
+    
+    <!-- Dynamic Embedded PWA Manifest -->
+    <link rel="manifest" id="pwa-manifest">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Great Vibes, Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        hero: {
+                            red: '#E31E24',
+                            darkRed: '#B9151B',
+                            bg: '#0D0F12',
+                            card: '#161920',
+                            elevated: '#1E222B',
+                            border: '#2A2F3B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .garage-brand {
+            font-family: 'Great Vibes', cursive;
+            font-size: clamp(2.35rem, 9vw, 3.25rem);
+            line-height: 1.05;
+            letter-spacing: .01em;
+            color: #f8fafc;
+            text-align: center;
+            text-shadow: 0 2px 18px rgba(227, 30, 36, .22);
+        }
+        .garage-brand-wrap {
+            padding: 12px 10px 8px;
+            background: radial-gradient(ellipse at center, rgba(227,30,36,.09), transparent 70%);
+            border-bottom: 1px solid rgba(227,30,36,.18);
+        }
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #0D0F12;
+            color: #F3F4F6;
+            overscroll-behavior-y: contain;
+            padding-bottom: 84px;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0D0F12;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2A2F3B;
+            border-radius: 9999px;
+        }
+        .odometer-roll {
+            background: linear-gradient(180deg, #111318 0%, #1d212a 50%, #111318 100%);
+            border: 1px solid #2f3542;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
+        }
+        .glass-nav {
+            background: rgba(22, 25, 32, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .tab-panel {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-hero-red selection:text-white">
+
+    <!-- Garage Wordmark -->
+    <div class="garage-brand-wrap" aria-label="Vishnu's Garage">
+        <div class="garage-brand">Vishnu's Garage</div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 glass-nav border-b border-hero-border px-4 py-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-hero-red to-hero-darkRed flex items-center justify-center shadow-lg shadow-hero-red/20 shrink-0">
+                    <i data-lucide="bike" class="w-5 h-5 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 id="header-bike-title" class="font-bold text-sm sm:text-base tracking-tight text-white truncate">HF Deluxe</h1>
+                        <span id="header-bike-year" class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-hero-red/20 text-hero-red border border-hero-red/30 shrink-0">2016</span>
+                    </div>
+                    <p id="header-reg-text" class="text-xs text-gray-400 font-mono truncate">AP-03-XX-2016 • 97.2cc 4-Speed</p>
+                </div>
+            </div>
+
+            <!-- Quick Actions: Specs & Cloud/Backup -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openModal('specs-modal')" class="p-2.5 rounded-xl bg-hero-elevated hover:bg-gray-800 border border-hero-border text-gray-200 transition active:scale-95" title="Vehicle Specs & Guide">
+                    <i data-lucide="book-open" class="w-4 h-4 text-hero-red"></i>
+                </button>
+                <button onclick="openModal('backup-modal')" class="relative p-2.5 rounded-xl bg-hero-elevated hover:bg-gray-800 border border-hero-border text-gray-200 transition active:scale-95" title="Cloud Sync, Backup & Install App">
+                    <i data-lucide="cloud" class="w-4 h-4 text-emerald-400"></i>
+                    <span id="cloud-status-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+        
+        <!-- Multi-Vehicle Switcher & Preloaded Selector Bar -->
+        <div class="rounded-2xl border border-hero-border bg-hero-card p-2.5 flex items-center gap-2">
+            <div class="relative flex-1">
+                <select id="quick-vehicle-select" onchange="switchVehicleById(this.value)" aria-label="Select active vehicle" class="w-full appearance-none bg-hero-elevated border border-hero-border rounded-xl pl-3 pr-8 py-2 text-xs font-semibold text-white focus:outline-none focus:border-hero-red">
+                </select>
+                <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-gray-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+            </div>
+            <button onclick="openAddVehicleModal()" class="text-xs font-bold text-white bg-hero-red hover:bg-hero-darkRed rounded-xl px-3 py-2 flex items-center gap-1 shrink-0 active:scale-95 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Bike
+            </button>
+        </div>
+
+        <!-- Install App Prompt Banner (Dismissible) -->
+        <div id="install-banner" class="rounded-2xl bg-gradient-to-r from-hero-card to-hero-elevated border border-hero-red/40 p-3.5 flex items-center justify-between gap-3 shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-hero-red/15 border border-hero-red/30 flex items-center justify-center shrink-0">
+                    <i data-lucide="download" class="w-4 h-4 text-hero-red"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-white">Use as a Phone App (Offline + Cloud)</p>
+                    <p class="text-[11px] text-gray-400 leading-tight mt-0.5">Tap browser menu <span class="text-gray-200 font-medium">⋮</span> → <span class="text-hero-red font-medium">Add to Home Screen</span></p>
+                </div>
+            </div>
+            <button onclick="dismissInstallBanner()" class="p-1.5 text-gray-400 hover:text-white rounded-lg">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-panel space-y-4">
+            
+            <!-- Odometer & Fuel Tank Card -->
+            <div class="rounded-2xl bg-hero-card border border-hero-border p-4 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-hero-red/5 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none"></div>
+                
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                        <i data-lucide="gauge" class="w-3.5 h-3.5 text-hero-red"></i> Current Odometer
+                    </span>
+                    <button onclick="openOdoModal()" class="text-xs font-medium text-hero-red hover:underline flex items-center gap-1 py-1 px-2 rounded-lg bg-hero-red/10">
+                        <i data-lucide="edit-3" class="w-3 h-3"></i> Update / Edit Bike
+                    </button>
+                </div>
+
+                <div class="flex items-baseline justify-between gap-2">
+                    <div>
+                        <div id="dash-odo-display" class="odometer-roll px-4 py-2.5 rounded-xl font-mono text-2xl sm:text-3xl font-bold tracking-widest text-white flex items-center gap-1">
+                            <span>042,850</span>
+                            <span class="text-xs font-sans font-semibold text-hero-red ml-1">KM</span>
+                        </div>
+                        <div id="dash-est-range" class="text-[11px] text-emerald-400 font-mono mt-1.5">Est. Range: ~400 km</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[11px] text-gray-400">Est. Fuel Left</div>
+                        <div id="dash-fuel-left" class="font-mono text-base font-bold text-amber-400">~6.4 L</div>
+                        <div id="dash-tank-caption" class="text-[10px] text-gray-500">9.6L Cap (1.8L Res)</div>
+                    </div>
+                </div>
+
+                <!-- Fuel Tank Visual Gauge -->
+                <div class="mt-3">
+                    <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden flex">
+                        <div id="dash-fuel-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-500" style="width: 68%;"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-gray-500 mt-1 font-mono">
+                        <span>E (0L)</span>
+                        <span id="dash-res-label" class="text-amber-500/80">RES (1.8L)</span>
+                        <span id="dash-cap-label">F (9.6L)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Key Metrics Grid -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="rounded-2xl bg-hero-card border border-hero-border p-3">
+                    <div class="flex items-center gap-1 text-[11px] text-gray-400 mb-1">
+                        <i data-lucide="fuel" class="w-3 h-3 text-emerald-400"></i> Avg Mileage
+                    </div>
+                    <div id="dash-avg-mileage" class="font-mono text-lg font-bold text-white">62.5</div>
+                    <div class="text-[10px] text-emerald-400 font-medium">km / Liter</div>
+                </div>
+
+                <div class="rounded-2xl bg-hero-card border border-hero-border p-3">
+                    <div class="flex items-center gap-1 text-[11px] text-gray-400 mb-1">
+                        <i data-lucide="indian-rupee" class="w-3 h-3 text-amber-400"></i> Fuel Spent
+                    </div>
+                    <div id="dash-total-fuel-cost" class="font-mono text-lg font-bold text-white">₹0</div>
+                    <div id="dash-cost-per-km" class="text-[10px] text-gray-400">₹1.65 / km</div>
+                </div>
+
+                <div class="rounded-2xl bg-hero-card border border-hero-border p-3">
+                    <div class="flex items-center gap-1 text-[11px] text-gray-400 mb-1">
+                        <i data-lucide="wrench" class="w-3 h-3 text-hero-red"></i> Maint. Cost
+                    </div>
+                    <div id="dash-total-maint-cost" class="font-mono text-lg font-bold text-white">₹0</div>
+                    <div id="dash-pending-parts-cost" class="text-[10px] text-gray-400">Oil & Parts</div>
+                </div>
+            </div>
+
+            <!-- Expanded Ownership & Running Statistics Card -->
+            <div class="rounded-2xl bg-hero-card border border-hero-border p-3.5 grid grid-cols-3 gap-2 text-center">
+                <div class="p-2 rounded-xl bg-hero-elevated/70 border border-hero-border/60">
+                    <div class="text-[10px] text-gray-400 uppercase tracking-wide">30-Day Spend</div>
+                    <div id="stat-30d-spend" class="font-mono text-sm font-bold text-white mt-0.5">₹0</div>
+                    <div id="stat-30d-liters" class="text-[10px] text-gray-500">0.0 L fuel</div>
+                </div>
+                <div class="p-2 rounded-xl bg-hero-elevated/70 border border-hero-border/60">
+                    <div class="text-[10px] text-gray-400 uppercase tracking-wide">Total TCO</div>
+                    <div id="stat-total-tco" class="font-mono text-sm font-bold text-amber-400 mt-0.5">₹0</div>
+                    <div id="stat-all-cost-km" class="text-[10px] text-gray-500">Fuel + Maint</div>
+                </div>
+                <div class="p-2 rounded-xl bg-hero-elevated/70 border border-hero-border/60">
+                    <div class="text-[10px] text-gray-400 uppercase tracking-wide">Parts Budget</div>
+                    <div id="stat-todo-budget" class="font-mono text-sm font-bold text-hero-red mt-0.5">₹0</div>
+                    <div id="stat-todo-count" class="text-[10px] text-gray-500">0 pending</div>
+                </div>
+            </div>
+
+            <!-- Health Status & Service Intervals -->
+            <div class="rounded-2xl bg-hero-card border border-hero-border p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="activity" class="w-4 h-4 text-hero-red"></i> Bike Health & Intervals
+                    </h2>
+                    <span id="dash-engine-badge" class="text-[11px] text-gray-400">97.2cc</span>
+                </div>
+
+                <!-- Engine Oil Status -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <span id="dash-oil-label" class="font-medium text-gray-200 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Engine Oil (10W-30 MA2)
+                        </span>
+                        <span id="dash-oil-remaining" class="font-mono font-semibold text-emerald-400">1,450 km left</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden">
+                        <div id="dash-oil-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 58%;"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-gray-500">
+                        <span id="dash-oil-last">Last: 41,800 km</span>
+                        <span id="dash-oil-int-label">Interval: 2,500 km</span>
+                    </div>
+                </div>
+
+                <!-- General Service Status -->
+                <div class="space-y-1.5 pt-1 border-t border-hero-border/60">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-medium text-gray-200 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-hero-red"></span> General Service & Air Filter
+                        </span>
+                        <span id="dash-service-remaining" class="font-mono font-semibold text-emerald-400">1,950 km left</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden">
+                        <div id="dash-service-bar" class="h-full bg-blue-500 rounded-full transition-all duration-500" style="width: 65%;"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-gray-500">
+                        <span id="dash-service-last">Last: 41,800 km</span>
+                        <span>Interval: 3,000 km</span>
+                    </div>
+                </div>
+
+                <!-- Chain Lube Reminder Pill -->
+                <div class="pt-2 border-t border-hero-border/60 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="p-2 rounded-xl bg-hero-elevated border border-hero-border">
+                            <i data-lucide="link" class="w-4 h-4 text-amber-400"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-semibold text-gray-200">Drive Chain Lube & Slack</div>
+                            <div id="dash-chain-status" class="text-[11px] text-gray-400">Check every 500 km</div>
+                        </div>
+                    </div>
+                    <button onclick="markChainLubed()" class="px-3 py-1.5 rounded-xl bg-hero-elevated hover:bg-gray-800 border border-hero-border text-xs font-semibold text-emerald-400 active:scale-95 transition">
+                        Lubed Now
+                    </button>
+                </div>
+            </div>
+
+            <!-- Urgent Parts To Replace Preview -->
+            <div class="rounded-2xl bg-hero-card border border-hero-border p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i> Upcoming Parts Needed
+                    </h2>
+                    <button onclick="switchTab('parts')" class="text-xs text-hero-red font-medium">View All →</button>
+                </div>
+                <div id="dash-upcoming-parts" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: PETROL & MILEAGE ==================== -->
+        <section id="tab-fuel" class="tab-panel hidden space-y-4">
+            
+            <!-- Add Petrol Log Form -->
+            <div class="rounded-2xl bg-hero-card border border-hero-border p-4">
+                <h2 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                    <i data-lucide="fuel" class="w-4 h-4 text-hero-red"></i> Log Petrol Filling
+                </h2>
+                <form id="fuel-form" onsubmit="addFuelLog(event)" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Date</label>
+                            <input type="date" id="fuel-date" required class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-hero-red">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Odometer (km)</label>
+                            <input type="number" id="fuel-odo" required placeholder="e.g. 42900" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-hero-red">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Total Paid (₹)</label>
+                            <input type="number" step="0.01" id="fuel-cost" required placeholder="500" oninput="calcFuelAuto('cost')" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-hero-red">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Rate (₹/L)</label>
+                            <input type="number" step="0.01" id="fuel-rate" value="108.50" oninput="calcFuelAuto('rate')" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-hero-red">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Liters (L)</label>
+                            <input type="number" step="0.01" id="fuel-liters" required placeholder="4.61" oninput="calcFuelAuto('liters')" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-emerald-400 font-bold focus:outline-none focus:border-hero-red">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="fuel-fulltank" checked class="w-4 h-4 rounded accent-hero-red">
+                            <span class="text-xs text-gray-300">Full Tank (Auto-cut off) <span class="text-[10px] text-gray-500 block">Needed for exact Tank-to-Tank mileage</span></span>
+                        </label>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-hero-red hover:bg-hero-darkRed text-white font-semibold text-xs shadow-lg shadow-hero-red/25 active:scale-95 transition">
+                            + Save Entry
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Visual Mileage Chart -->
+            <div class="rounded-2xl bg-hero-card border border-hero-border p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Mileage Trend (km/L)</h3>
+                    <span id="fuel-best-mileage" class="text-xs font-mono text-emerald-400">Best: -- km/L</span>
+                </div>
+                <div id="mileage-chart" class="h-28 flex items-end gap-2 pt-4 pb-1 px-1 border-b border-hero-border"></div>
+            </div>
+
+            <!-- Fuel History List -->
+            <div class="space-y-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 px-1">Petrol Fill History</h3>
+                <div id="fuel-list" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: OIL & SERVICE ==================== -->
+        <section id="tab-service" class="tab-panel hidden space-y-4">
+            
+            <!-- Sub-toggle: Engine Oil vs General Service -->
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-hero-card border border-hero-border">
+                <button id="btn-sub-oil" onclick="toggleServiceForm('oil')" class="py-2 rounded-xl text-xs font-bold bg-hero-red text-white transition">
+                    🛢️ Log Engine Oil
+                </button>
+                <button id="btn-sub-gen" onclick="toggleServiceForm('general')" class="py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition">
+                    🔧 Log Full Service
+                </button>
+            </div>
+
+            <!-- Engine Oil Form -->
+            <div id="form-container-oil" class="rounded-2xl bg-hero-card border border-hero-border p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-white">Engine Oil Change</h2>
+                    <span id="oil-spec-badge" class="text-[11px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono">10W-30 SJ MA2 (900ml)</span>
+                </div>
+                <form onsubmit="addServiceLog(event, 'oil')" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Change Date</label>
+                            <input type="date" id="oil-date" required class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Odometer (km)</label>
+                            <input type="number" id="oil-odo" required placeholder="42850" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-white">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Oil Brand / Grade</label>
+                            <select id="oil-brand" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm text-white">
+                                <option value="Hero 4T Plus 10W-30 (900ml)">Hero 4T Plus 10W-30 (900ml)</option>
+                                <option value="Honda Pro 10W-30 MA">Honda Pro 10W-30 MA</option>
+                                <option value="Castrol Activ 4T 10W-30">Castrol Activ 4T 10W-30</option>
+                                <option value="Castrol Power1 Ultimate 10W-40">Castrol Power1 Ultimate 10W-40</option>
+                                <option value="Motul 3000 4T Plus 10W-30">Motul 3000 4T Plus 10W-30</option>
+                                <option value="Motul 5100 / 7100 10W-40 / 15W-50">Motul 5100 / 7100 Synthetic</option>
+                                <option value="Shell Advance AX5 / Ultra">Shell Advance AX5 / Ultra</option>
+                                <option value="Royal Enfield Liquid Gun 15W-50">Royal Enfield Liquid Gun 15W-50</option>
+                                <option value="TVS Tru4 Synthetic / Semi-Syn">TVS Tru4 10W-30 / 10W-40</option>
+                                <option value="Bajaj DTS-i 10000 20W-50">Bajaj DTS-i 10000 20W-50</option>
+                                <option value="Yamalube 4T 10W-40">Yamalube 4T 10W-40</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Cost (₹)</label>
+                            <input type="number" id="oil-cost" required placeholder="380" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-white">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 items-end">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Next Change Interval</label>
+                            <select id="oil-interval" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm text-white">
+                                <option value="2500">Every 2,500 km (Standard)</option>
+                                <option value="2000">Every 2,000 km (Heavy City)</option>
+                                <option value="3000">Every 3,000 km (Semi-Syn)</option>
+                                <option value="5000">Every 5,000 km (Full Synthetic)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-hero-red hover:bg-hero-darkRed text-white font-semibold text-xs shadow-lg shadow-hero-red/25 active:scale-95 transition">
+                            Save Oil Change
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- General Service Form -->
+            <div id="form-container-general" class="hidden rounded-2xl bg-hero-card border border-hero-border p-4">
+                <h2 class="text-sm font-bold text-white mb-3">General Service Record</h2>
+                <form onsubmit="addServiceLog(event, 'general')" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Service Date</label>
+                            <input type="date" id="srv-date" required class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Odometer (km)</label>
+                            <input type="number" id="srv-odo" required placeholder="42850" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-white">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Garage / Mechanic</label>
+                            <input type="text" id="srv-garage" placeholder="Authorized / Local Mechanic" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Total Bill (₹)</label>
+                            <input type="number" id="srv-cost" required placeholder="850" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-white">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Work Done (Air filter, carb/FI clean, brakes, etc.)</label>
+                        <input type="text" id="srv-notes" required placeholder="Air filter cleaned, chain adjusted, brakes checked, wash" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-hero-red hover:bg-hero-darkRed text-white font-semibold text-xs shadow-lg shadow-hero-red/25 active:scale-95 transition">
+                        Save Service Record
+                    </button>
+                </form>
+            </div>
+
+            <!-- Service & Oil History List -->
+            <div class="space-y-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 px-1">Oil & Service Logbook</h3>
+                <div id="service-list" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: PARTS & WISHLIST ==================== -->
+        <section id="tab-parts" class="tab-panel hidden space-y-4">
+            
+            <!-- Sub-tabs: Parts To Replace vs Replaced History -->
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-hero-card border border-hero-border">
+                <button id="btn-parts-todo" onclick="togglePartsView('todo')" class="py-2 rounded-xl text-xs font-bold bg-hero-red text-white transition flex items-center justify-center gap-1.5">
+                    <span>Parts To Replace</span>
+                    <span id="badge-parts-todo" class="px-1.5 py-0.2 bg-black/30 rounded-full text-[10px]">0</span>
+                </button>
+                <button id="btn-parts-done" onclick="togglePartsView('done')" class="py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition flex items-center justify-center gap-1.5">
+                    <span>Changed History</span>
+                    <span id="badge-parts-done" class="px-1.5 py-0.2 bg-white/10 rounded-full text-[10px]">0</span>
+                </button>
+            </div>
+
+            <!-- Add Part Form -->
+            <div class="rounded-2xl bg-hero-card border border-hero-border p-4">
+                <h2 id="parts-form-title" class="text-sm font-bold text-white mb-3">Add Part to Replace</h2>
+                <form onsubmit="addPartItem(event)" class="space-y-3">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-[11px] text-gray-400">Search or Pick Any Bike Spare Part</label>
+                            <span class="text-[10px] text-gray-500">90+ Parts Catalog</span>
+                        </div>
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="part-search" oninput="filterPartPresets()" placeholder="Search mirror, indicator, brake, clutch, cable, bulb..." class="w-full bg-hero-elevated border border-hero-border rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-hero-red">
+                        </div>
+                        <div class="flex gap-2">
+                            <select id="part-preset" onchange="applyPartPreset()" class="w-1/2 bg-hero-elevated border border-hero-border rounded-xl px-2.5 py-2.5 text-xs text-gray-200"></select>
+                            <input type="text" id="part-name" required placeholder="Part Name" class="w-1/2 bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm text-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-gray-400 mb-1">Est/Paid Cost (₹)</label>
+                            <input type="number" id="part-cost" required placeholder="650" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-white">
+                        </div>
+                        <div id="part-priority-wrap">
+                            <label class="block text-[11px] text-gray-400 mb-1">Priority</label>
+                            <select id="part-priority" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-2.5 py-2.5 text-xs text-white">
+                                <option value="High">🔴 High (Urgent)</option>
+                                <option value="Medium" selected>🟡 Medium</option>
+                                <option value="Low">🟢 Low (Later)</option>
+                            </select>
+                        </div>
+                        <div id="part-date-wrap" class="hidden">
+                            <label class="block text-[11px] text-gray-400 mb-1">Replaced Date</label>
+                            <input type="date" id="part-date" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-2 py-2.5 text-xs text-white">
+                        </div>
+                        <div>
+                            <label id="part-odo-label" class="block text-[11px] text-gray-400 mb-1">Target KM</label>
+                            <input type="number" id="part-odo" placeholder="43500" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-sm font-mono text-white">
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input type="text" id="part-note" placeholder="Brand or mechanic note (e.g. Genuine OEM, MRF, Uno Minda)" class="flex-1 bg-hero-elevated border border-hero-border rounded-xl px-3 py-2 text-xs text-white">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-hero-red hover:bg-hero-darkRed text-white font-semibold text-xs shadow-lg shadow-hero-red/25 active:scale-95 transition shrink-0">
+                            + Add Part
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Parts To Replace List -->
+            <div id="parts-todo-list" class="space-y-2.5"></div>
+
+            <!-- Parts Replaced History List -->
+            <div id="parts-done-list" class="hidden space-y-2.5"></div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Fixed Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 glass-nav border-t border-hero-border pb-safe">
+        <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex flex-col items-center justify-center gap-1 text-hero-red transition">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span class="text-[11px] font-semibold">Overview</span>
+            </button>
+            <button onclick="switchTab('fuel')" id="nav-fuel" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-gray-200 transition">
+                <i data-lucide="fuel" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Petrol</span>
+            </button>
+            <button onclick="switchTab('service')" id="nav-service" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-gray-200 transition">
+                <i data-lucide="droplets" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Oil & Service</span>
+            </button>
+            <button onclick="switchTab('parts')" id="nav-parts" class="nav-btn flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-gray-200 transition">
+                <i data-lucide="cog" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Parts</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== MODAL 1: ADD NEW VEHICLE (PRELOADED DROPDOWNS) ==================== -->
+    <div id="add-vehicle-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-hero-card border border-hero-border rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col">
+            <div class="p-4 border-b border-hero-border flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="bike" class="w-4 h-4 text-hero-red"></i>
+                    <h3 class="font-bold text-base text-white">Add Bike / Scooter to Garage</h3>
+                </div>
+                <button onclick="closeModal('add-vehicle-modal')" class="p-1 text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveNewVehicleFromModal(event)" class="p-4 overflow-y-auto space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">1. Company / Make</label>
+                        <select id="veh-make" onchange="onVehicleMakeChange()" required class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-xs text-white focus:border-hero-red focus:outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">2. Model</label>
+                        <select id="veh-model" onchange="onVehicleModelChange()" required class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-xs text-white focus:border-hero-red focus:outline-none"></select>
+                    </div>
+                </div>
+
+                <div id="veh-custom-wrap" class="hidden grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Custom Company</label>
+                        <input type="text" id="veh-custom-make" placeholder="e.g. Triumph" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Custom Model</label>
+                        <input type="text" id="veh-custom-model" placeholder="e.g. Speed 400" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">3. Model Year</label>
+                        <select id="veh-year" onchange="updateVehiclePreviewCard()" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-xs text-white font-mono"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">4. Current Odometer (km)</label>
+                        <input type="number" id="veh-odo" value="0" min="0" required class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">Registration Number / Nickname (Optional)</label>
+                    <input type="text" id="veh-reg" placeholder="e.g. AP-03-XX-9999" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2.5 text-xs font-mono text-white">
+                </div>
+
+                <!-- Auto-loaded Vehicle Specs & Reserve Tank Preview -->
+                <div id="veh-spec-preview" class="p-3 rounded-xl bg-hero-elevated border border-hero-border space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-hero-red uppercase tracking-wider">Preloaded Vehicle Details</span>
+                        <span id="prev-cc" class="font-mono text-[11px] text-gray-300">97.2cc</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                        <div class="flex justify-between"><span class="text-gray-400">Fuel Tank:</span><span id="prev-tank" class="font-mono text-white font-semibold">9.6 L</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Reserve Tank:</span><span id="prev-reserve" class="font-mono text-amber-400 font-semibold">1.8 L</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Engine Oil:</span><span id="prev-oil" class="font-mono text-white">10W-30 (900ml)</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Est. Mileage:</span><span id="prev-mileage" class="font-mono text-emerald-400">62 km/L</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Tyres (F/R):</span><span id="prev-tyre" class="font-mono text-gray-200">25 / 28 PSI</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">Spark Plug:</span><span id="prev-plug" class="font-mono text-gray-200">NGK CPR7EA-9</span></div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeModal('add-vehicle-modal')" class="flex-1 py-2.5 rounded-xl bg-hero-elevated text-gray-300 font-semibold">Cancel</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-hero-red hover:bg-hero-darkRed text-white font-semibold shadow-lg shadow-hero-red/25">Add & Switch Bike</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: UPDATE ODOMETER & BIKE DETAILS ==================== -->
+    <div id="odo-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-hero-card border border-hero-border rounded-2xl w-full max-w-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-white">Update Bike & Odometer</h3>
+                <button onclick="closeModal('odo-modal')" class="p-1 text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveBikeDetails(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Current Odometer Reading (km)</label>
+                    <input type="number" id="modal-odo-input" required class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3.5 py-3 text-lg font-mono font-bold text-white focus:border-hero-red focus:outline-none">
+                    <div class="grid grid-cols-4 gap-1.5 mt-2">
+                        <button type="button" onclick="bumpModalOdo(10)" class="py-1.5 rounded-lg bg-hero-elevated border border-hero-border text-[11px] font-mono text-emerald-400 hover:bg-gray-800">+10</button>
+                        <button type="button" onclick="bumpModalOdo(25)" class="py-1.5 rounded-lg bg-hero-elevated border border-hero-border text-[11px] font-mono text-emerald-400 hover:bg-gray-800">+25</button>
+                        <button type="button" onclick="bumpModalOdo(50)" class="py-1.5 rounded-lg bg-hero-elevated border border-hero-border text-[11px] font-mono text-emerald-400 hover:bg-gray-800">+50</button>
+                        <button type="button" onclick="bumpModalOdo(100)" class="py-1.5 rounded-lg bg-hero-elevated border border-hero-border text-[11px] font-mono text-emerald-400 hover:bg-gray-800">+100</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Registration Number / Custom Tag</label>
+                    <input type="text" id="modal-reg-input" placeholder="e.g. AP-03-BC-2016" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Tank Capacity (L)</label>
+                        <input type="number" step="0.1" id="modal-tank-input" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2 text-xs font-mono text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Reserve Tank (L)</label>
+                        <input type="number" step="0.1" id="modal-res-input" class="w-full bg-hero-elevated border border-hero-border rounded-xl px-3 py-2 text-xs font-mono text-amber-400">
+                    </div>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeModal('odo-modal')" class="flex-1 py-2.5 rounded-xl bg-hero-elevated text-gray-300 text-xs font-semibold">Cancel</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-hero-red text-white text-xs font-semibold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: DYNAMIC VEHICLE SPECS & GUIDE ==================== -->
+    <div id="specs-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-hero-card border border-hero-border rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col">
+            <div class="p-4 border-b border-hero-border flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-hero-red"></span>
+                    <h3 id="specs-modal-title" class="font-bold text-base text-white">Hero HF Deluxe (2016) Specs</h3>
+                </div>
+                <button onclick="closeModal('specs-modal')" class="p-1 text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="specs-modal-body" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: CLOUD SYNC, BACKUP & PHONE INSTALL ==================== -->
+    <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-hero-card border border-hero-border rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col">
+            <div class="p-4 border-b border-hero-border flex items-center justify-between">
+                <h3 class="font-bold text-base text-white">Cloud Sync, Backup & App Setup</h3>
+                <button onclick="closeModal('backup-modal')" class="p-1 text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4">
+                <!-- Firebase Cloud Sync Section -->
+                <div class="p-3.5 rounded-xl bg-hero-elevated border border-hero-border space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-emerald-400 flex items-center gap-1.5">
+                            <i data-lucide="cloud" class="w-4 h-4"></i> Firebase Cloud Sync
+                        </span>
+                        <span id="fb-sync-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-mono">Offline / Local Only</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 leading-relaxed">
+                        Add your Firebase Web App config, choose a shared Sync ID, then create an account or sign in. Use the same account and Sync ID on each device. Local records remain available if offline.
+                    </p>
+                    <input type="text" id="fb-sync-code" value="vishnu-garage-01" placeholder="Garage Sync ID (e.g. vishnu-garage-01)" class="w-full bg-hero-card border border-hero-border rounded-lg px-2.5 py-2 text-xs font-mono text-white">
+                    <input type="email" id="fb-email" autocomplete="email" placeholder="Firebase account email" class="w-full bg-hero-card border border-hero-border rounded-lg px-2.5 py-2 text-xs text-white">
+                    <input type="password" id="fb-password" autocomplete="current-password" placeholder="Password (6+ characters)" class="w-full bg-hero-card border border-hero-border rounded-lg px-2.5 py-2 text-xs text-white">
+                    <div class="flex gap-2">
+                        <button type="button" onclick="createFirebaseAccount()" class="flex-1 py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-white font-semibold text-xs">Create Account</button>
+                        <button type="button" onclick="loginFirebaseAccount()" class="flex-1 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-semibold text-xs">Sign In</button>
+                        <button type="button" onclick="logoutFirebaseAccount()" class="px-3 py-2 rounded-lg bg-hero-card border border-hero-border text-gray-300 text-xs">Sign Out</button>
+                    </div>
+                    <textarea id="fb-config-input" rows="3" placeholder='Firebase Web App config' class="w-full bg-hero-card border border-hero-border rounded-lg px-2.5 py-2 text-[11px] font-mono text-gray-200">{
+  "apiKey": "AIzaSyAmmNfYnsU7_nVIC6aggYhD5omP9yt0fLE",
+  "authDomain": "vishnus-garage.firebaseapp.com",
+  "projectId": "vishnus-garage",
+  "storageBucket": "vishnus-garage.firebasestorage.app",
+  "messagingSenderId": "194241082852",
+  "appId": "1:194241082852:web:6818e28a7de9915dd743f1",
+  "measurementId": "G-KP34CYYJK4"
+}</textarea>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="saveFirebaseSettings()" class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs">Connect & Sync Now</button>
+                        <button type="button" onclick="disconnectFirebase()" class="px-3 py-2 rounded-lg bg-hero-card border border-hero-border text-gray-400 hover:text-red-400 text-xs">Clear</button>
+                    </div>
+                </div>
+
+                <!-- Install Guide -->
+                <div class="p-3.5 rounded-xl bg-hero-elevated border border-hero-border space-y-2 text-xs">
+                    <div class="font-bold text-blue-400 flex items-center gap-1.5">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i> How to Install on Your Phone:
+                    </div>
+                    <p class="text-gray-300 leading-relaxed text-[11px]">
+                        1. Open your GitHub Pages link in <b>Chrome (Android)</b> or <b>Safari (iPhone)</b>.<br>
+                        2. Tap the browser menu (<b>⋮</b> on Android or <b>Share ⬆️</b> on iOS).<br>
+                        3. Tap <b>"Add to Home Screen"</b> or <b>"Install App"</b>.
+                    </p>
+                </div>
+
+                <!-- Backup & Restore -->
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-gray-300">Manual File Backup & Export</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="exportBackup()" class="py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-1">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> JSON
+                        </button>
+                        <button onclick="exportCSV()" class="py-2.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-1">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> CSV
+                        </button>
+                        <label class="py-2.5 px-2 rounded-xl bg-hero-elevated hover:bg-gray-800 border border-hero-border text-gray-200 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore
+                            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-hero-border flex justify-between items-center">
+                    <span class="text-[11px] text-gray-500">LocalStorage + Firestore Ready</span>
+                    <button onclick="resetDemoData()" class="text-[11px] text-red-400 hover:underline">Reset Sample Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script type="module">
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import {
+            getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+            signOut, onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+        // 1. Setup Dynamic Embedded PWA Manifest & Icon
+        (function setupPWA() {
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#E31E24"/><path d="M130 100h75v125h102V100h75v312h-75V285H205v127h-75V100z" fill="#ffffff"/></svg>`;
+            const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+            const manifest = {
+                name: "Vishnu’s Garage",
+                short_name: "Garage",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#0D0F12",
+                theme_color: "#E31E24",
+                icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(blob));
+        })();
+
+        // 2. Preloaded Bike & Scooter Catalog (Make -> Model -> Specs)
+        const VEHICLE_CATALOG = {
+            "Hero": {
+                "HF Deluxe": { cc: "97.2cc 4-Speed", tank: 9.6, reserve: 1.8, oilGrade: "SAE 10W-30 SJ JASO MA2", oilVol: "900 ml", oilInt: 2500, avgMileage: 62.5, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "NGK CPR7EA-9", chainSlack: "25 mm", battery: "12V 3Ah/4Ah" },
+                "Splendor Plus": { cc: "97.2cc 4-Speed", tank: 9.8, reserve: 1.8, oilGrade: "SAE 10W-30 SJ JASO MA2", oilVol: "900 ml", oilInt: 3000, avgMileage: 64.0, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "NGK CPR7EA-9", chainSlack: "25 mm", battery: "12V 3Ah/4Ah" },
+                "Super Splendor": { cc: "124.7cc 5-Speed", tank: 12.0, reserve: 2.0, oilGrade: "SAE 10W-30 SJ JASO MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 56.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK CPR7EA-9", chainSlack: "25 mm", battery: "12V 4Ah MF" },
+                "Passion Pro / XTEC": { cc: "113.2cc 4-Speed", tank: 10.0, reserve: 1.8, oilGrade: "SAE 10W-30 SJ JASO MA2", oilVol: "900 ml", oilInt: 3000, avgMileage: 58.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK CPR7EA-9", chainSlack: "25 mm", battery: "12V 4Ah MF" },
+                "Glamour 125": { cc: "124.7cc 5-Speed", tank: 10.0, reserve: 1.8, oilGrade: "SAE 10W-30 SJ JASO MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 55.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK CPR7EA-9", chainSlack: "25 mm", battery: "12V 4Ah MF" },
+                "Xtreme 125R": { cc: "124.7cc 5-Speed", tank: 10.0, reserve: 1.8, oilGrade: "SAE 10W-30 SN JASO MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 54.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK MR8E-9", chainSlack: "25-30 mm", battery: "12V 4Ah MF" },
+                "Xtreme 160R": { cc: "163.2cc 5-Speed", tank: 12.0, reserve: 2.0, oilGrade: "SAE 10W-30 SN JASO MA2", oilVol: "1050 ml", oilInt: 3000, avgMileage: 46.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK MR8E-9", chainSlack: "25-30 mm", battery: "12V 4Ah MF" },
+                "XPulse 200 4V": { cc: "199.6cc 5-Speed", tank: 13.0, reserve: 2.4, oilGrade: "SAE 10W-30 SN JASO MA2", oilVol: "1100 ml", oilInt: 3000, avgMileage: 38.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK MR8E-9", chainSlack: "30-35 mm", battery: "12V 4Ah MF" },
+                "Pleasure Plus / Maestro": { cc: "110.9cc CVT", tank: 4.8, reserve: 1.0, oilGrade: "SAE 10W-30 SJ JASO MB", oilVol: "700 ml", oilInt: 3000, avgMileage: 50.0, tyreF: "22 PSI", tyreR: "29 / 36 PSI", plug: "NGK CPR7EA-9", chainSlack: "Belt Drive", battery: "12V 4Ah MF" }
+            },
+            "Honda": {
+                "Shine 125": { cc: "123.9cc 5-Speed", tank: 10.5, reserve: 1.3, oilGrade: "SAE 10W-30 SL JASO MA", oilVol: "900 ml", oilInt: 3000, avgMileage: 58.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK CPR7EA-9", chainSlack: "25-35 mm", battery: "12V 4Ah MF" },
+                "SP 125": { cc: "123.9cc 5-Speed", tank: 11.2, reserve: 1.6, oilGrade: "SAE 10W-30 SL JASO MA", oilVol: "900 ml", oilInt: 3000, avgMileage: 60.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK CPR7EA-9", chainSlack: "25-35 mm", battery: "12V 4Ah MF" },
+                "Unicorn 160": { cc: "162.7cc 5-Speed", tank: 13.0, reserve: 2.0, oilGrade: "SAE 10W-30 SL JASO MA", oilVol: "1000 ml", oilInt: 3000, avgMileage: 50.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK CPR8EA-9", chainSlack: "25-35 mm", battery: "12V 4Ah MF" },
+                "Hornet 2.0 / CB200X": { cc: "184.4cc 5-Speed", tank: 12.0, reserve: 2.0, oilGrade: "SAE 10W-30 SL JASO MA", oilVol: "1000 ml", oilInt: 4000, avgMileage: 44.0, tyreF: "25 PSI", tyreR: "29 / 33 PSI", plug: "NGK CPR8EA-9", chainSlack: "25-35 mm", battery: "12V 5Ah MF" },
+                "H'ness CB350 / RS": { cc: "348.3cc 5-Speed", tank: 15.0, reserve: 2.5, oilGrade: "SAE 10W-30 SL JASO MA", oilVol: "1700 ml", oilInt: 6000, avgMileage: 36.0, tyreF: "29 PSI", tyreR: "33 / 36 PSI", plug: "NGK LMAR8A-9", chainSlack: "25-35 mm", battery: "12V 6Ah MF" },
+                "Activa 6G / 5G": { cc: "109.5cc CVT", tank: 5.3, reserve: 1.1, oilGrade: "SAE 10W-30 SL JASO MB", oilVol: "650 ml", oilInt: 3000, avgMileage: 48.0, tyreF: "22 PSI", tyreR: "29 / 36 PSI", plug: "NGK MR7C-9N", chainSlack: "Belt Drive", battery: "12V 3Ah MF" },
+                "Dio 110 / 125": { cc: "109.5cc CVT", tank: 5.3, reserve: 1.1, oilGrade: "SAE 10W-30 SL JASO MB", oilVol: "650 ml", oilInt: 3000, avgMileage: 48.0, tyreF: "22 PSI", tyreR: "29 / 36 PSI", plug: "NGK MR7C-9N", chainSlack: "Belt Drive", battery: "12V 3Ah MF" }
+            },
+            "Bajaj": {
+                "Platina 100 / 110": { cc: "102cc 4-Speed", tank: 11.0, reserve: 2.0, oilGrade: "SAE 20W-50 SL JASO MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 68.0, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "Champion RG4HC", chainSlack: "20-25 mm", battery: "12V 4Ah MF" },
+                "CT 110X / 125X": { cc: "115.4cc 4-Speed", tank: 11.0, reserve: 2.0, oilGrade: "SAE 20W-50 SL JASO MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 65.0, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "Champion RG4HC", chainSlack: "20-25 mm", battery: "12V 4Ah MF" },
+                "Pulsar 125 / 150": { cc: "149.5cc 5-Speed", tank: 15.0, reserve: 3.2, oilGrade: "SAE 20W-50 SL JASO MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 48.0, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "Champion RG4HC (Twin)", chainSlack: "20-25 mm", battery: "12V 5Ah MF" },
+                "Pulsar N160 / NS160": { cc: "164.8cc 5-Speed", tank: 14.0, reserve: 2.5, oilGrade: "SAE 20W-50 SN JASO MA2", oilVol: "1200 ml", oilInt: 4000, avgMileage: 44.0, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "Bosch VR5NE", chainSlack: "20-25 mm", battery: "12V 6Ah MF" },
+                "Pulsar NS200 / RS200": { cc: "199.5cc 6-Speed", tank: 12.0, reserve: 2.4, oilGrade: "SAE 20W-50 SN JASO MA2", oilVol: "1200 ml", oilInt: 5000, avgMileage: 36.0, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "Bosch VR5NE", chainSlack: "20-25 mm", battery: "12V 8Ah MF" },
+                "Dominar 250 / 400": { cc: "373.3cc 6-Speed", tank: 13.0, reserve: 2.5, oilGrade: "SAE 10W-50 Full Syn MA2", oilVol: "1500 ml", oilInt: 5000, avgMileage: 28.0, tyreF: "29 PSI", tyreR: "32 / 34 PSI", plug: "NGK LKAR8A-9", chainSlack: "20-25 mm", battery: "12V 8Ah VRLA" }
+            },
+            "TVS": {
+                "Sport / Star City Plus": { cc: "109.7cc 4-Speed", tank: 10.0, reserve: 2.0, oilGrade: "SAE 10W-30 SL JASO MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 65.0, tyreF: "24 PSI", tyreR: "28 / 32 PSI", plug: "Bosch UR4KC", chainSlack: "20-25 mm", battery: "12V 4Ah MF" },
+                "Raider 125": { cc: "124.8cc 5-Speed", tank: 10.0, reserve: 1.8, oilGrade: "SAE 10W-30 SL JASO MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 56.0, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "Bosch UR4KC", chainSlack: "20-25 mm", battery: "12V 4Ah MF" },
+                "Apache RTR 160 4V": { cc: "159.7cc 5-Speed", tank: 12.0, reserve: 2.5, oilGrade: "SAE 10W-30 SL JASO MA2", oilVol: "1200 ml", oilInt: 3000, avgMileage: 44.0, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "Bosch UR4KC", chainSlack: "20-25 mm", battery: "12V 6Ah MF" },
+                "Apache RTR 200 4V": { cc: "197.7cc 5-Speed", tank: 12.0, reserve: 2.5, oilGrade: "SAE 10W-30 Full Syn MA2", oilVol: "1200 ml", oilInt: 4000, avgMileage: 37.0, tyreF: "25 PSI", tyreR: "28 / 32 PSI", plug: "Bosch UR4KC", chainSlack: "20-25 mm", battery: "12V 6Ah MF" },
+                "Ronin 225": { cc: "225.9cc 5-Speed", tank: 14.0, reserve: 2.5, oilGrade: "SAE 10W-30 Full Syn MA2", oilVol: "1200 ml", oilInt: 5000, avgMileage: 40.0, tyreF: "28 PSI", tyreR: "32 PSI", plug: "Bosch UR4KC", chainSlack: "20-25 mm", battery: "12V 6Ah MF" },
+                "Jupiter 110 / 125": { cc: "109.7cc CVT", tank: 6.0, reserve: 1.2, oilGrade: "SAE 10W-30 SL JASO MB", oilVol: "750 ml", oilInt: 3000, avgMileage: 48.0, tyreF: "24 PSI", tyreR: "28 / 32 PSI", plug: "Bosch UR4KC", chainSlack: "Belt Drive", battery: "12V 4Ah MF" },
+                "NTorq 125": { cc: "124.8cc CVT", tank: 5.8, reserve: 1.1, oilGrade: "SAE 10W-30 SL JASO MB", oilVol: "800 ml", oilInt: 3000, avgMileage: 43.0, tyreF: "24 PSI", tyreR: "28 / 36 PSI", plug: "Bosch UR4KC", chainSlack: "Belt Drive", battery: "12V 4Ah MF" }
+            },
+            "Royal Enfield": {
+                "Classic 350 (J-Series)": { cc: "349cc 5-Speed", tank: 13.0, reserve: 2.5, oilGrade: "SAE 15W-50 API SL JASO MA2", oilVol: "1700 ml", oilInt: 5000, avgMileage: 35.0, tyreF: "22 PSI", tyreR: "32 / 36 PSI", plug: "Bosch YR7DC", chainSlack: "25-30 mm", battery: "12V 8Ah MF" },
+                "Bullet 350 / Hunter 350": { cc: "349cc 5-Speed", tank: 13.0, reserve: 2.5, oilGrade: "SAE 15W-50 API SL JASO MA2", oilVol: "1700 ml", oilInt: 5000, avgMileage: 36.0, tyreF: "25 PSI", tyreR: "32 / 36 PSI", plug: "Bosch YR7DC", chainSlack: "25-30 mm", battery: "12V 8Ah MF" },
+                "Meteor 350": { cc: "349cc 5-Speed", tank: 15.0, reserve: 3.0, oilGrade: "SAE 15W-50 API SL JASO MA2", oilVol: "1700 ml", oilInt: 5000, avgMileage: 35.0, tyreF: "25 PSI", tyreR: "32 / 36 PSI", plug: "Bosch YR7DC", chainSlack: "25-30 mm", battery: "12V 8Ah MF" },
+                "Himalayan 411 / Scram": { cc: "411cc 5-Speed", tank: 15.0, reserve: 3.0, oilGrade: "SAE 15W-50 Semi-Syn MA2", oilVol: "1800 ml", oilInt: 5000, avgMileage: 30.0, tyreF: "25 PSI", tyreR: "32 / 34 PSI", plug: "NGK CR8E", chainSlack: "25-30 mm", battery: "12V 8Ah MF" },
+                "Himalayan 450": { cc: "452cc 6-Speed", tank: 17.0, reserve: 3.2, oilGrade: "SAE 10W-40 Full Syn MA2", oilVol: "2100 ml", oilInt: 5000, avgMileage: 28.0, tyreF: "32 PSI", tyreR: "32 PSI", plug: "NGK LMAR8A-9", chainSlack: "30-35 mm", battery: "12V 8Ah MF" },
+                "Interceptor / Continental GT 650": { cc: "648cc 6-Speed", tank: 13.7, reserve: 2.7, oilGrade: "SAE 10W-50 Full Syn MA2", oilVol: "3100 ml", oilInt: 5000, avgMileage: 24.0, tyreF: "32 PSI", tyreR: "36 / 39 PSI", plug: "Bosch UR5CC", chainSlack: "25-30 mm", battery: "12V 12Ah MF" }
+            },
+            "Yamaha": {
+                "FZ-S FI V3 / V4": { cc: "149cc 5-Speed", tank: 13.0, reserve: 2.2, oilGrade: "SAE 10W-40 SL JASO MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 48.0, tyreF: "29 PSI", tyreR: "33 / 36 PSI", plug: "NGK CPR8EA-9", chainSlack: "25-35 mm", battery: "12V 4Ah MF" },
+                "MT-15 V2": { cc: "155cc 6-Speed VVA", tank: 10.0, reserve: 1.9, oilGrade: "SAE 10W-40 Full Syn MA2", oilVol: "850 ml", oilInt: 4000, avgMileage: 45.0, tyreF: "29 PSI", tyreR: "33 PSI", plug: "NGK LMAR8A-9", chainSlack: "30-40 mm", battery: "12V 4Ah MF" },
+                "R15 V4 / V3": { cc: "155cc 6-Speed VVA", tank: 11.0, reserve: 2.0, oilGrade: "SAE 10W-40 Full Syn MA2", oilVol: "850 ml", oilInt: 4000, avgMileage: 44.0, tyreF: "29 PSI", tyreR: "33 PSI", plug: "NGK LMAR8A-9", chainSlack: "30-40 mm", battery: "12V 4Ah MF" },
+                "Fascino 125 / RayZR 125": { cc: "125cc CVT Hybrid", tank: 5.2, reserve: 1.0, oilGrade: "SAE 10W-30 SL JASO MB", oilVol: "800 ml", oilInt: 3000, avgMileage: 52.0, tyreF: "22 PSI", tyreR: "29 / 33 PSI", plug: "NGK CR6HSA", chainSlack: "Belt Drive", battery: "12V 5Ah MF" }
+            },
+            "Suzuki": {
+                "Gixxer 155 / SF": { cc: "155cc 5-Speed", tank: 12.0, reserve: 2.4, oilGrade: "SAE 10W-40 SL JASO MA2", oilVol: "850 ml", oilInt: 3000, avgMileage: 47.0, tyreF: "29 PSI", tyreR: "33 / 36 PSI", plug: "NGK CPR7EA-9", chainSlack: "20-30 mm", battery: "12V 4Ah MF" },
+                "Gixxer 250 / V-Strom SX": { cc: "249cc 6-Speed", tank: 12.0, reserve: 2.4, oilGrade: "SAE 10W-40 Full Syn MA2", oilVol: "1200 ml", oilInt: 4000, avgMileage: 36.0, tyreF: "29 PSI", tyreR: "33 / 36 PSI", plug: "NGK LMAR8A-9", chainSlack: "20-30 mm", battery: "12V 6Ah MF" },
+                "Access 125 / Burgman": { cc: "124cc CVT", tank: 5.0, reserve: 1.0, oilGrade: "SAE 10W-30 SL JASO MB", oilVol: "650 ml", oilInt: 3000, avgMileage: 50.0, tyreF: "22 PSI", tyreR: "29 / 36 PSI", plug: "NGK CR6HSA", chainSlack: "Belt Drive", battery: "12V 3Ah MF" }
+            },
+            "KTM": {
+                "Duke 200 / RC 200": { cc: "199.5cc 6-Speed", tank: 13.4, reserve: 2.5, oilGrade: "SAE 15W-50 Full Syn MA2", oilVol: "1400 ml", oilInt: 5000, avgMileage: 33.0, tyreF: "29 PSI", tyreR: "29 / 32 PSI", plug: "NGK LKAR8A-9", chainSlack: "5-7 mm (Swingarm)", battery: "12V 8Ah MF" },
+                "Duke 250 / Adventure 250": { cc: "248.8cc 6-Speed", tank: 13.4, reserve: 2.5, oilGrade: "SAE 15W-50 Full Syn MA2", oilVol: "1500 ml", oilInt: 5000, avgMileage: 30.0, tyreF: "29 PSI", tyreR: "29 / 32 PSI", plug: "NGK LKAR8A-9", chainSlack: "5-7 mm (Swingarm)", battery: "12V 8Ah MF" },
+                "Duke 390 / Adventure 390": { cc: "373.3cc 6-Speed", tank: 13.4, reserve: 2.5, oilGrade: "SAE 15W-50 Full Syn MA2", oilVol: "1700 ml", oilInt: 5000, avgMileage: 26.0, tyreF: "29 PSI", tyreR: "29 / 32 PSI", plug: "NGK LKAR8A-9", chainSlack: "5-7 mm (Swingarm)", battery: "12V 8Ah MF" }
+            },
+            "Jawa / Yezdi": {
+                "Jawa 42 / Classic 300": { cc: "294.7cc 6-Speed", tank: 13.2, reserve: 2.4, oilGrade: "SAE 10W-40 Full Syn MA2", oilVol: "1300 ml", oilInt: 5000, avgMileage: 32.0, tyreF: "28 PSI", tyreR: "32 PSI", plug: "NGK CR8E", chainSlack: "25-30 mm", battery: "12V 8Ah MF" },
+                "Yezdi Roadster / Scrambler": { cc: "334cc 6-Speed", tank: 12.5, reserve: 2.3, oilGrade: "SAE 10W-40 Full Syn MA2", oilVol: "1300 ml", oilInt: 5000, avgMileage: 29.0, tyreF: "28 PSI", tyreR: "32 PSI", plug: "NGK CR8E", chainSlack: "25-30 mm", battery: "12V 8Ah MF" }
+            },
+            "Custom / Other": {
+                "Custom Bike / Scooter": { cc: "Custom CC", tank: 10.0, reserve: 1.8, oilGrade: "SAE 10W-30 / 10W-40 MA2", oilVol: "1000 ml", oilInt: 3000, avgMileage: 45.0, tyreF: "25 PSI", tyreR: "30 PSI", plug: "Standard Plug", chainSlack: "25 mm", battery: "12V MF" }
+            }
+        };
+
+        // 3. Comprehensive Spare Parts Catalog
+        const SPARE_PARTS_CATALOG = [
+            { group: "Mirrors & Indicators", items: [
+                "Side Mirror — Left (LH)",
+                "Side Mirror — Right (RH)",
+                "Side Mirrors — Full Pair (LH + RH)",
+                "Side Mirror Glass / Stem Mount",
+                "Side Indicator — Front Left",
+                "Side Indicator — Front Right",
+                "Side Indicator — Rear Left",
+                "Side Indicator — Rear Right",
+                "Side Indicators — Set of 4",
+                "Indicator Lens / Amber Cover",
+                "Indicator Bulb (12V 10W)",
+                "Indicator Flasher / Relay Unit",
+                "Hazard Light Switch Module"
+            ]},
+            { group: "Lights, Switches & Electrical", items: [
+                "Headlight Bulb (12V 35/35W Halogen)",
+                "Headlight LED Bulb / Assembly",
+                "Headlight Visor / Cowl",
+                "Tail Lamp / Brake Light Assembly",
+                "Tail / Brake Light Bulb (12V 21/5W)",
+                "Number Plate Light Bulb",
+                "Pilot / Parking Light Bulb",
+                "Horn (12V Single / Dual Tone)",
+                "Battery 12V 3Ah/4Ah/5Ah MF",
+                "Left Handlebar Switch (Indicator/Horn/Dipper)",
+                "Right Handlebar Switch (Self Start/Kill)",
+                "Ignition Key Lock Set (Full Tank+Handle)",
+                "Fuse Box / Main Blade Fuse (10A/15A)",
+                "Spark Plug Cap / Suppressor",
+                "Starter Relay / Solenoid Switch",
+                "Regulator Rectifier (RR Unit)",
+                "Main Wiring Harness / Connector Repair"
+            ]},
+            { group: "Brakes, Wheels & Suspension", items: [
+                "Front Brake Shoes (Drum)",
+                "Rear Brake Shoes (Drum)",
+                "Front Disc Brake Pads",
+                "Rear Disc Brake Pads",
+                "Front Brake Disc Rotor",
+                "Front Brake Master Cylinder / Caliper Kit",
+                "Brake Fluid (DOT 3 / DOT 4)",
+                "Front Wheel Bearings (Pair)",
+                "Rear Wheel Bearings (Pair)",
+                "Wheel Rim Alignment / Spokes Truing",
+                "Front Fork Oil & Oil Seals (Pair)",
+                "Front Fork Dust Seals",
+                "Rear Shock Absorbers (Pair) / Monoshock",
+                "Cone Set / Steering Ball Race Kit"
+            ]},
+            { group: "Engine, Clutch & Filters", items: [
+                "Air Filter Element (Foam / Paper)",
+                "Spark Plug (NGK / Champion / Bosch)",
+                "Engine Oil Drain Bolt & Washer",
+                "Engine Oil Filter / Strainer Screen",
+                "Clutch Plates Set",
+                "Clutch Pressure Plates & Springs",
+                "Carburetor Cleaning / Repair Kit",
+                "Fuel Injector Cleaning",
+                "Fuel Petcock / Reserve Tap Valve",
+                "Fuel Pipe / Petrol Hose",
+                "Cylinder Head Gasket / Packing Kit",
+                "Magneto / Clutch Cover Oil Seal",
+                "Exhaust Muffler / Silencer Gasket"
+            ]},
+            { group: "Cables, Levers & Body Parts", items: [
+                "Clutch Cable",
+                "Accelerator / Throttle Cable",
+                "Front Brake Cable",
+                "Rear Brake Rod / Cable",
+                "Speedometer Cable",
+                "Speedometer Worm Gear",
+                "Clutch Lever (LH)",
+                "Front Brake Lever (RH)",
+                "Gear Shifter Lever & Rubber",
+                "Kick Starter Lever & Rubber",
+                "Handlebar Grips (Pair)",
+                "Throttle Pipe / Tube",
+                "Rider Footrests / Foot Pegs (Pair)",
+                "Pillion Footrests (Pair)",
+                "Side Stand & Spring",
+                "Main Center Stand & Spring",
+                "Front Mudguard / Fender",
+                "Rear Mudguard / Fender",
+                "Side Panel / Battery Cover",
+                "Seat Cover / Foam Cushion",
+                "Crash Guard / Leg Guard",
+                "Sari Guard / Lady Footrest",
+                "Fuel Tank Cap & Tank Pad"
+            ]},
+            { group: "Tyres, Tubes & Drive Chain", items: [
+                "Chain Sprocket Kit (Front + Rear + Chain)",
+                "Drive Chain Link / Master Lock",
+                "Chain Cover / Case",
+                "Rear Sprocket Rubbers (Damper)",
+                "Front Tyre (Tubeless / Tube-Type)",
+                "Rear Tyre (Tubeless / Tube-Type)",
+                "Front Inner Tube",
+                "Rear Inner Tube",
+                "Tyre Air Valve / Puncture Repair"
+            ]}
+        ];
+
+        // 4. Storage & Firebase Cloud Sync
+        const STORAGE_KEY = 'hf_deluxe_2016_tracker_v1';
+        const FB_CONFIG_KEY = 'vishnu_garage_fb_cfg_v1';
+        const HAD_LOCAL_DATA_AT_START = !!localStorage.getItem(STORAGE_KEY);
+
+        const defaultState = {
+            bike: {
+                odometer: 42850,
+                regNumber: 'AP-03-XX-2016 • 97.2cc 4-Speed',
+                lastChainLubeOdo: 42600,
+                bannerDismissed: false,
+                specs: VEHICLE_CATALOG["Hero"]["HF Deluxe"]
+            },
+            fuelLogs: [
+                { id: 1, date: '2026-11-24', odo: 42850, liters: 4.50, rate: 108.50, cost: 488, fullTank: true },
+                { id: 2, date: '2026-11-12', odo: 42565, liters: 4.40, rate: 108.50, cost: 477, fullTank: true },
+                { id: 3, date: '2026-10-30', odo: 42290, liters: 4.60, rate: 108.00, cost: 497, fullTank: true }
+            ],
+            serviceLogs: [
+                { id: 101, type: 'oil', date: '2026-10-15', odo: 41800, title: 'Hero 4T Plus 10W-30 (900ml)', cost: 380, interval: 2500, notes: 'Drain bolt washer checked' },
+                { id: 102, type: 'general', date: '2026-10-15', odo: 41800, title: 'Hero Authorized Service', cost: 750, interval: 3000, notes: 'Air filter cleaned, carb tuned, brake shoe adjusted' }
+            ],
+            partsTodo: [
+                { id: 201, name: 'Chain Sprocket Kit (Front + Rear + Chain)', cost: 720, priority: 'High', targetOdo: 43200, note: 'Hero Genuine / Rolon kit' },
+                { id: 202, name: 'Rear Brake Shoes (Drum)', cost: 240, priority: 'Medium', targetOdo: 43500, note: 'Slight squeak on hard braking' }
+            ],
+            partsDone: [
+                { id: 301, name: 'Spark Plug (NGK CPR7EA-9)', cost: 115, date: '2026-10-15', odo: 41800, note: 'Replaced during periodic service' }
+            ]
+        };
+
+        let appData = {
+            activeId: 'bike_default',
+            vehicles: {},
+            updatedAt: Date.now()
+        };
+
+        let db = null;
+        let auth = null;
+        let signedInUser = null;
+        let firestoreDocRef = null;
+        let unsubscribeSnapshot = null;
+        let isApplyingRemote = false;
+        let cloudSaveTimer = null;
+        let firebaseApp = null;
+
+        function getState() {
+            return appData.vehicles[appData.activeId];
+        }
+
+        function updateCloudStatusUI(connected, label) {
+            const dot = document.getElementById('cloud-status-dot');
+            const badge = document.getElementById('fb-sync-badge');
+            if (dot) dot.className = connected
+                ? 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400'
+                : 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400';
+            if (badge) {
+                badge.className = connected
+                    ? 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono'
+                    : 'text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-mono';
+                badge.textContent = label || (connected ? 'Cloud Synced' : 'Offline / Local Only');
+            }
+        }
+
+        function setCloudMessage(message, type = 'info') {
+            const badge = document.getElementById('fb-sync-badge');
+            if (badge) badge.textContent = message;
+            if (type === 'error') updateCloudStatusUI(false, message);
+        }
+
+        function currentSyncId() {
+            return (document.getElementById('fb-sync-code')?.value || '').trim()
+                .replace(/[^a-zA-Z0-9_-]/g, '');
+        }
+
+        function attachUserCloudDocument() {
+            if (!db || !signedInUser || !currentSyncId()) {
+                firestoreDocRef = null;
+                updateCloudStatusUI(false, 'Sign in + Sync ID needed');
+                return;
+            }
+            if (unsubscribeSnapshot) unsubscribeSnapshot();
+            // Each user's records are isolated by Firebase Authentication UID.
+            firestoreDocRef = doc(db, 'users', signedInUser.uid, 'garageData', currentSyncId());
+
+            unsubscribeSnapshot = onSnapshot(firestoreDocRef, async (docSnap) => {
+                try {
+                    if (docSnap.exists()) {
+                        const remoteData = docSnap.data().appData;
+                        if (remoteData && remoteData.vehicles) {
+                            const remoteTime = Number(remoteData.updatedAt || 0);
+                            const localTime = Number(appData.updatedAt || 0);
+                            // When this device first joins an existing account, use the cloud copy.
+                            if (!HAD_LOCAL_DATA_AT_START || remoteTime > localTime) {
+                                isApplyingRemote = true;
+                                appData = remoteData;
+                                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                                renderAll();
+                                isApplyingRemote = false;
+                            } else if (localTime > remoteTime) {
+                                await pushToCloud();
+                            }
+                        }
+                        updateCloudStatusUI(true, 'Cloud Connected');
+                    } else {
+                        await pushToCloud();
+                    }
+                } catch (err) {
+                    isApplyingRemote = false;
+                    console.error('Firebase snapshot error:', err);
+                    updateCloudStatusUI(false, 'Sync Error');
+                }
+            }, (err) => {
+                console.error('Firestore listener error:', err);
+                updateCloudStatusUI(false, 'Permission / Network Error');
+            });
+        }
+
+        async function pushToCloud() {
+            if (!firestoreDocRef || isApplyingRemote || !signedInUser) return;
+            try {
+                await setDoc(firestoreDocRef, {
+                    appData: appData,
+                    updatedAt: Date.now(),
+                    updatedBy: signedInUser.uid
+                });
+                updateCloudStatusUI(true, 'Cloud Synced');
+            } catch (err) {
+                console.error('Firestore write error:', err);
+                updateCloudStatusUI(false, 'Sync Error — Local Saved');
+            }
+        }
+
+        async function initFirebaseFromSaved() {
+            try {
+                const rawCfg = localStorage.getItem(FB_CONFIG_KEY);
+                if (!rawCfg) {
+                    updateCloudStatusUI(false, 'Add Firebase config');
+                    return;
+                }
+                const saved = JSON.parse(rawCfg);
+                const { syncId, config } = saved;
+                if (!syncId || !config || !config.apiKey || !config.projectId) {
+                    updateCloudStatusUI(false, 'Invalid Firebase config');
+                    return;
+                }
+
+                document.getElementById('fb-sync-code').value = syncId;
+                document.getElementById('fb-config-input').value = JSON.stringify(config);
+
+                if (!firebaseApp) {
+                    firebaseApp = getApps().find(a => a.name === 'vishnuGarageApp') || initializeApp(config, 'vishnuGarageApp');
+                    auth = getAuth(firebaseApp);
+                    db = getFirestore(firebaseApp);
+                    onAuthStateChanged(auth, (user) => {
+                        signedInUser = user;
+                        if (user) {
+                            setCloudMessage('Signed in: ' + (user.email || 'Firebase user'));
+                            attachUserCloudDocument();
+                        } else {
+                            if (unsubscribeSnapshot) unsubscribeSnapshot();
+                            unsubscribeSnapshot = null;
+                            firestoreDocRef = null;
+                            updateCloudStatusUI(false, 'Sign in to sync');
+                        }
+                    });
+                }
+                if (auth.currentUser) {
+                    signedInUser = auth.currentUser;
+                    attachUserCloudDocument();
+                } else {
+                    updateCloudStatusUI(false, 'Sign in to sync');
+                }
+            } catch (e) {
+                console.error('Firebase init failed:', e);
+                updateCloudStatusUI(false, 'Firebase Config Error');
+                showToast('Firebase setup failed. Check the config and hosting domain.', 'error');
+            }
+        }
+
+        window.saveFirebaseSettings = async function() {
+            const syncId = currentSyncId();
+            const configRaw = document.getElementById('fb-config-input').value.trim();
+            if (!syncId || !configRaw) {
+                showToast('Enter both Sync ID and Firebase config JSON', 'error');
+                return;
+            }
+            try {
+                const config = JSON.parse(configRaw);
+                if (!config.apiKey || !config.projectId || !config.appId) {
+                    showToast('Firebase config must include apiKey, projectId and appId', 'error');
+                    return;
+                }
+                localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ syncId, config }));
+                firebaseApp = null;
+                auth = null;
+                db = null;
+                await initFirebaseFromSaved();
+                showToast('Firebase settings saved. Now create an account or sign in.', 'success');
+            } catch (err) {
+                showToast('Invalid Firebase config JSON', 'error');
+            }
+        };
+
+        window.createFirebaseAccount = async function() {
+            try {
+                if (!auth) await initFirebaseFromSaved();
+                const email = document.getElementById('fb-email').value.trim();
+                const password = document.getElementById('fb-password').value;
+                if (!auth || !email || password.length < 6) {
+                    showToast('Enter Firebase config, email and a password of at least 6 characters', 'error');
+                    return;
+                }
+                await createUserWithEmailAndPassword(auth, email, password);
+                showToast('Firebase account created and signed in', 'success');
+            } catch (err) {
+                showToast(err.message || 'Could not create Firebase account', 'error');
+            }
+        };
+
+        window.loginFirebaseAccount = async function() {
+            try {
+                if (!auth) await initFirebaseFromSaved();
+                const email = document.getElementById('fb-email').value.trim();
+                const password = document.getElementById('fb-password').value;
+                if (!auth || !email || !password) {
+                    showToast('Enter Firebase config, email and password', 'error');
+                    return;
+                }
+                await signInWithEmailAndPassword(auth, email, password);
+                showToast('Signed in. Cloud sync is starting.', 'success');
+            } catch (err) {
+                showToast(err.message || 'Firebase sign-in failed', 'error');
+            }
+        };
+
+        window.logoutFirebaseAccount = async function() {
+            try {
+                if (auth) await signOut(auth);
+                showToast('Signed out. Your local records remain on this device.', 'info');
+            } catch (err) {
+                showToast(err.message || 'Could not sign out', 'error');
+            }
+        };
+
+        window.disconnectFirebase = function() {
+            if (unsubscribeSnapshot) unsubscribeSnapshot();
+            unsubscribeSnapshot = null;
+            firestoreDocRef = null;
+            signedInUser = null;
+            db = null;
+            auth = null;
+            firebaseApp = null;
+            localStorage.removeItem(FB_CONFIG_KEY);
+            document.getElementById('fb-sync-code').value = '';
+            document.getElementById('fb-config-input').value = '';
+            updateCloudStatusUI(false, 'Offline / Local Only');
+            showToast('Cloud disconnected. Local records are unchanged.', 'info');
+        };
+
+        function loadAppData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.vehicles && parsed.activeId) {
+                        appData = parsed;
+                    } else if (parsed && parsed.bike) {
+                        appData = {
+                            activeId: 'bike_default',
+                            updatedAt: Date.now(),
+                            vehicles: {
+                                'bike_default': {
+                                    id: 'bike_default',
+                                    make: 'Hero',
+                                    model: 'HF Deluxe',
+                                    year: '2016',
+                                    ...parsed
+                                }
+                            }
+                        };
+                    }
+                }
+            } catch (e) {
+                console.error('Storage read error:', e);
+            }
+
+            if (!appData.vehicles || Object.keys(appData.vehicles).length === 0) {
+                appData = {
+                    activeId: 'bike_default',
+                    updatedAt: Date.now(),
+                    vehicles: {
+                        'bike_default': {
+                            id: 'bike_default',
+                            make: 'Hero',
+                            model: 'HF Deluxe',
+                            year: '2016',
+                            ...JSON.parse(JSON.stringify(defaultState))
+                        }
+                    }
+                };
+            }
+            saveAppData(false);
+        }
+
+        function saveAppData(syncCloud = true) {
+            try {
+                appData.updatedAt = Date.now();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                if (syncCloud && firestoreDocRef && !isApplyingRemote) {
+                    clearTimeout(cloudSaveTimer);
+                    cloudSaveTimer = setTimeout(() => pushToCloud(), 500);
+                }
+            } catch (e) {
+                showToast('Storage quota exceeded!', 'error');
+            }
+        }
+
+        // 5. UI Helpers & Toast
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-red-950/95 border-red-500/50 text-red-200'
+                : type === 'success'
+                ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+                : 'bg-hero-elevated/95 border-hero-border text-white';
+
+            el.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-2xl backdrop-blur-md flex items-center justify-between gap-2 transition-all duration-300 ${colors}`;
+            el.innerHTML = `<span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-6px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2400);
+        }
+
+        window.openModal = function(id) {
+            if (id === 'specs-modal') renderSpecsModal();
+            document.getElementById(id).classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        window.switchTab = function(tabName) {
+            ['dashboard', 'fuel', 'service', 'parts'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${t}`);
+                btn.classList.remove('text-hero-red');
+                btn.classList.add('text-gray-400');
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-gray-400');
+            activeBtn.classList.add('text-hero-red');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.dismissInstallBanner = function() {
+            const state = getState();
+            state.bike.bannerDismissed = true;
+            saveAppData();
+            document.getElementById('install-banner').classList.add('hidden');
+        };
+
+        // 6. Multi-Vehicle Management
+        function renderVehicleSwitcher() {
+            const select = document.getElementById('quick-vehicle-select');
+            select.innerHTML = '';
+            Object.values(appData.vehicles).forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.textContent = `${v.make} ${v.model} (${v.year}) — ${v.bike.odometer.toLocaleString()} km`;
+                if (v.id === appData.activeId) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        window.switchVehicleById = function(id) {
+            if (appData.vehicles[id]) {
+                appData.activeId = id;
+                saveAppData();
+                renderAll();
+                const v = getState();
+                showToast(`Switched to ${v.make} ${v.model}`, 'info');
+            }
+        };
+
+        window.openAddVehicleModal = function() {
+            const makeSel = document.getElementById('veh-make');
+            makeSel.innerHTML = '';
+            Object.keys(VEHICLE_CATALOG).forEach(make => {
+                const opt = document.createElement('option');
+                opt.value = make;
+                opt.textContent = make;
+                makeSel.appendChild(opt);
+            });
+
+            const yearSel = document.getElementById('veh-year');
+            yearSel.innerHTML = '';
+            const currentYear = new Date().getFullYear();
+            for (let y = currentYear; y >= 1995; y--) {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y;
+                yearSel.appendChild(opt);
+            }
+
+            window.onVehicleMakeChange();
+            window.openModal('add-vehicle-modal');
+        };
+
+        window.onVehicleMakeChange = function() {
+            const make = document.getElementById('veh-make').value;
+            const modelSel = document.getElementById('veh-model');
+            const customWrap = document.getElementById('veh-custom-wrap');
+
+            modelSel.innerHTML = '';
+            const models = VEHICLE_CATALOG[make] || {};
+            Object.keys(models).forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = m;
+                modelSel.appendChild(opt);
+            });
+
+            if (make === 'Custom / Other') {
+                customWrap.classList.remove('hidden');
+            } else {
+                customWrap.classList.add('hidden');
+            }
+            window.onVehicleModelChange();
+        };
+
+        window.onVehicleModelChange = function() {
+            window.updateVehiclePreviewCard();
+        };
+
+        window.updateVehiclePreviewCard = function() {
+            const make = document.getElementById('veh-make').value;
+            const model = document.getElementById('veh-model').value;
+            const specs = (VEHICLE_CATALOG[make] && VEHICLE_CATALOG[make][model]) || VEHICLE_CATALOG["Custom / Other"]["Custom Bike / Scooter"];
+
+            document.getElementById('prev-cc').textContent = specs.cc;
+            document.getElementById('prev-tank').textContent = `${specs.tank} L`;
+            document.getElementById('prev-reserve').textContent = `${specs.reserve} L`;
+            document.getElementById('prev-oil').textContent = `${specs.oilGrade.replace('SAE ', '')} (${specs.oilVol})`;
+            document.getElementById('prev-mileage').textContent = `${specs.avgMileage} km/L`;
+            document.getElementById('prev-tyre').textContent = `${specs.tyreF} / ${specs.tyreR}`;
+            document.getElementById('prev-plug').textContent = specs.plug;
+        };
+
+        window.saveNewVehicleFromModal = function(e) {
+            e.preventDefault();
+            let make = document.getElementById('veh-make').value;
+            let model = document.getElementById('veh-model').value;
+            const specs = JSON.parse(JSON.stringify(
+                (VEHICLE_CATALOG[make] && VEHICLE_CATALOG[make][model]) || VEHICLE_CATALOG["Custom / Other"]["Custom Bike / Scooter"]
+            ));
+
+            if (make === 'Custom / Other') {
+                const cMake = document.getElementById('veh-custom-make').value.trim();
+                const cModel = document.getElementById('veh-custom-model').value.trim();
+                if (cMake) make = cMake;
+                if (cModel) model = cModel;
+            }
+
+            const year = document.getElementById('veh-year').value;
+            const odo = parseInt(document.getElementById('veh-odo').value, 10) || 0;
+            const regInput = document.getElementById('veh-reg').value.trim();
+            const regText = regInput ? `${regInput} • ${specs.cc}` : `${make} • ${specs.cc}`;
+
+            const newId = 'bike_' + Date.now();
+            appData.vehicles[newId] = {
+                id: newId,
+                make,
+                model,
+                year,
+                bike: {
+                    odometer: odo,
+                    regNumber: regText,
+                    lastChainLubeOdo: odo,
+                    bannerDismissed: getState().bike.bannerDismissed,
+                    specs
+                },
+                fuelLogs: [],
+                serviceLogs: [],
+                partsTodo: [],
+                partsDone: []
+            };
+
+            appData.activeId = newId;
+            saveAppData();
+            window.closeModal('add-vehicle-modal');
+            renderAll();
+            showToast(`Added ${make} ${model} (${year})`, 'success');
+        };
+
+        // 7. Odometer & Bike Editing
+        window.openOdoModal = function() {
+            const v = getState();
+            const specs = v.bike.specs || VEHICLE_CATALOG["Hero"]["HF Deluxe"];
+            document.getElementById('modal-odo-input').value = v.bike.odometer;
+            document.getElementById('modal-reg-input').value = v.bike.regNumber;
+            document.getElementById('modal-tank-input').value = specs.tank;
+            document.getElementById('modal-res-input').value = specs.reserve;
+            window.openModal('odo-modal');
+        };
+
+        window.bumpModalOdo = function(km) {
+            const input = document.getElementById('modal-odo-input');
+            input.value = (parseInt(input.value, 10) || 0) + km;
+        };
+
+        window.saveBikeDetails = function(e) {
+            e.preventDefault();
+            const v = getState();
+            const newOdo = parseInt(document.getElementById('modal-odo-input').value, 10);
+            if (!isNaN(newOdo) && newOdo >= 0) {
+                v.bike.odometer = newOdo;
+            }
+            const reg = document.getElementById('modal-reg-input').value.trim();
+            if (reg) v.bike.regNumber = reg;
+
+            const tank = parseFloat(document.getElementById('modal-tank-input').value);
+            const res = parseFloat(document.getElementById('modal-res-input').value);
+            if (!v.bike.specs) v.bike.specs = { ...VEHICLE_CATALOG["Hero"]["HF Deluxe"] };
+            if (!isNaN(tank) && tank > 0) v.bike.specs.tank = tank;
+            if (!isNaN(res) && res >= 0) v.bike.specs.reserve = res;
+
+            saveAppData();
+            window.closeModal('odo-modal');
+            renderAll();
+            showToast('Odometer & bike details updated', 'success');
+        };
+
+        window.markChainLubed = function() {
+            const v = getState();
+            v.bike.lastChainLubeOdo = v.bike.odometer;
+            saveAppData();
+            renderDashboard();
+            showToast(`Chain lube logged at ${v.bike.odometer.toLocaleString()} km`, 'success');
+        };
+
+        // 8. Fuel & Mileage Calculations
+        window.calcFuelAuto = function(changedField) {
+            const costEl = document.getElementById('fuel-cost');
+            const rateEl = document.getElementById('fuel-rate');
+            const litersEl = document.getElementById('fuel-liters');
+
+            const cost = parseFloat(costEl.value);
+            const rate = parseFloat(rateEl.value);
+            const liters = parseFloat(litersEl.value);
+
+            if (changedField === 'cost' || changedField === 'rate') {
+                if (cost > 0 && rate > 0) {
+                    litersEl.value = (cost / rate).toFixed(2);
+                }
+            } else if (changedField === 'liters') {
+                if (liters > 0 && rate > 0) {
+                    costEl.value = Math.round(liters * rate);
+                }
+            }
+        };
+
+        function computeMileageStats(fuelLogs, fallbackMileage) {
+            const sorted = [...fuelLogs].sort((a, b) => a.odo - b.odo);
+            const entriesWithMileage = sorted.map((log, idx) => {
+                let mileage = null;
+                if (idx > 0 && log.fullTank && sorted[idx - 1].fullTank) {
+                    const dist = log.odo - sorted[idx - 1].odo;
+                    if (dist > 0 && log.liters > 0) {
+                        mileage = +(dist / log.liters).toFixed(1);
+                    }
+                }
+                return { ...log, mileage };
+            });
+
+            const validMileages = entriesWithMileage.filter(e => e.mileage && e.mileage > 5 && e.mileage < 130).map(e => e.mileage);
+            const avgMileage = validMileages.length
+                ? +(validMileages.reduce((a, b) => a + b, 0) / validMileages.length).toFixed(1)
+                : fallbackMileage;
+            const bestMileage = validMileages.length ? Math.max(...validMileages) : null;
+
+            return {
+                chronological: entriesWithMileage,
+                reverseChronological: [...entriesWithMileage].reverse(),
+                avgMileage,
+                bestMileage
+            };
+        }
+
+        window.addFuelLog = function(e) {
+            e.preventDefault();
+            const v = getState();
+            const date = document.getElementById('fuel-date').value;
+            const odo = parseInt(document.getElementById('fuel-odo').value, 10);
+            const cost = parseFloat(document.getElementById('fuel-cost').value);
+            const rate = parseFloat(document.getElementById('fuel-rate').value) || 108.5;
+            const liters = parseFloat(document.getElementById('fuel-liters').value);
+            const fullTank = document.getElementById('fuel-fulltank').checked;
+
+            if (!date || isNaN(odo) || isNaN(liters) || liters <= 0) return;
+
+            v.fuelLogs.push({
+                id: Date.now(),
+                date,
+                odo,
+                liters,
+                rate,
+                cost: isNaN(cost) ? Math.round(liters * rate) : cost,
+                fullTank
+            });
+
+            if (odo > v.bike.odometer) {
+                v.bike.odometer = odo;
+            }
+
+            saveAppData();
+            document.getElementById('fuel-cost').value = '';
+            document.getElementById('fuel-liters').value = '';
+            renderAll();
+            showToast('Petrol log saved!', 'success');
+        };
+
+        window.deleteFuelLog = function(id) {
+            const v = getState();
+            v.fuelLogs = v.fuelLogs.filter(f => f.id !== id);
+            saveAppData();
+            renderAll();
+            showToast('Fuel entry removed', 'info');
+        };
+
+        // 9. Oil & Service Management
+        window.toggleServiceForm = function(type) {
+            const oilForm = document.getElementById('form-container-oil');
+            const genForm = document.getElementById('form-container-general');
+            const btnOil = document.getElementById('btn-sub-oil');
+            const btnGen = document.getElementById('btn-sub-gen');
+
+            if (type === 'oil') {
+                oilForm.classList.remove('hidden');
+                genForm.classList.add('hidden');
+                btnOil.className = 'py-2 rounded-xl text-xs font-bold bg-hero-red text-white transition';
+                btnGen.className = 'py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition';
+            } else {
+                oilForm.classList.add('hidden');
+                genForm.classList.remove('hidden');
+                btnGen.className = 'py-2 rounded-xl text-xs font-bold bg-hero-red text-white transition';
+                btnOil.className = 'py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition';
+            }
+        };
+
+        window.addServiceLog = function(e, type) {
+            e.preventDefault();
+            const v = getState();
+            if (type === 'oil') {
+                const date = document.getElementById('oil-date').value;
+                const odo = parseInt(document.getElementById('oil-odo').value, 10);
+                const title = document.getElementById('oil-brand').value;
+                const cost = parseFloat(document.getElementById('oil-cost').value) || 0;
+                const interval = parseInt(document.getElementById('oil-interval').value, 10) || 2500;
+
+                v.serviceLogs.push({
+                    id: Date.now(),
+                    type: 'oil',
+                    date,
+                    odo,
+                    title,
+                    cost,
+                    interval,
+                    notes: `Next oil change due at ${(odo + interval).toLocaleString()} km`
+                });
+                if (odo > v.bike.odometer) v.bike.odometer = odo;
+                document.getElementById('oil-cost').value = '';
+                showToast('Engine oil change logged!', 'success');
+            } else {
+                const date = document.getElementById('srv-date').value;
+                const odo = parseInt(document.getElementById('srv-odo').value, 10);
+                const garage = document.getElementById('srv-garage').value.trim() || 'General Service';
+                const cost = parseFloat(document.getElementById('srv-cost').value) || 0;
+                const notes = document.getElementById('srv-notes').value.trim();
+
+                v.serviceLogs.push({
+                    id: Date.now(),
+                    type: 'general',
+                    date,
+                    odo,
+                    title: garage,
+                    cost,
+                    interval: 3000,
+                    notes
+                });
+                if (odo > v.bike.odometer) v.bike.odometer = odo;
+                document.getElementById('srv-cost').value = '';
+                document.getElementById('srv-notes').value = '';
+                showToast('Full service record saved!', 'success');
+            }
+
+            saveAppData();
+            renderAll();
+        };
+
+        window.deleteServiceLog = function(id) {
+            const v = getState();
+            v.serviceLogs = v.serviceLogs.filter(s => s.id !== id);
+            saveAppData();
+            renderAll();
+            showToast('Service record deleted', 'info');
+        };
+
+        // 10. Spare Parts Catalog & Tracking
+        let currentPartsView = 'todo';
+
+        function populatePartPresets(filterText = '') {
+            const select = document.getElementById('part-preset');
+            const query = filterText.trim().toLowerCase();
+            select.innerHTML = '<option value="">-- Select Part --</option>';
+
+            SPARE_PARTS_CATALOG.forEach(cat => {
+                const matched = cat.items.filter(item =>
+                    !query || item.toLowerCase().includes(query) || cat.group.toLowerCase().includes(query)
+                );
+                if (matched.length > 0) {
+                    const og = document.createElement('optgroup');
+                    og.label = cat.group;
+                    matched.forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item;
+                        opt.textContent = item;
+                        og.appendChild(opt);
+                    });
+                    select.appendChild(og);
+                }
+            });
+        }
+
+        window.filterPartPresets = function() {
+            const val = document.getElementById('part-search').value;
+            populatePartPresets(val);
+        };
+
+        window.applyPartPreset = function() {
+            const val = document.getElementById('part-preset').value;
+            if (val) {
+                document.getElementById('part-name').value = val;
+            }
+        };
+
+        window.togglePartsView = function(view) {
+            currentPartsView = view;
+            const todoList = document.getElementById('parts-todo-list');
+            const doneList = document.getElementById('parts-done-list');
+            const btnTodo = document.getElementById('btn-parts-todo');
+            const btnDone = document.getElementById('btn-parts-done');
+            const title = document.getElementById('parts-form-title');
+            const prioWrap = document.getElementById('part-priority-wrap');
+            const dateWrap = document.getElementById('part-date-wrap');
+            const odoLabel = document.getElementById('part-odo-label');
+
+            if (view === 'todo') {
+                todoList.classList.remove('hidden');
+                doneList.classList.add('hidden');
+                btnTodo.className = 'py-2 rounded-xl text-xs font-bold bg-hero-red text-white transition flex items-center justify-center gap-1.5';
+                btnDone.className = 'py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition flex items-center justify-center gap-1.5';
+                title.textContent = 'Add Part to Replace';
+                prioWrap.classList.remove('hidden');
+                dateWrap.classList.add('hidden');
+                odoLabel.textContent = 'Target KM';
+            } else {
+                todoList.classList.add('hidden');
+                doneList.classList.remove('hidden');
+                btnDone.className = 'py-2 rounded-xl text-xs font-bold bg-hero-red text-white transition flex items-center justify-center gap-1.5';
+                btnTodo.className = 'py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition flex items-center justify-center gap-1.5';
+                title.textContent = 'Log Replaced Part';
+                prioWrap.classList.add('hidden');
+                dateWrap.classList.remove('hidden');
+                odoLabel.textContent = 'Replaced KM';
+            }
+        };
+
+        window.addPartItem = function(e) {
+            e.preventDefault();
+            const v = getState();
+            const name = document.getElementById('part-name').value.trim();
+            const cost = parseFloat(document.getElementById('part-cost').value) || 0;
+            const odo = parseInt(document.getElementById('part-odo').value, 10) || v.bike.odometer;
+            const note = document.getElementById('part-note').value.trim();
+
+            if (!name) return;
+
+            if (currentPartsView === 'todo') {
+                const priority = document.getElementById('part-priority').value;
+                v.partsTodo.push({
+                    id: Date.now(),
+                    name,
+                    cost,
+                    priority,
+                    targetOdo: odo,
+                    note
+                });
+                showToast('Added to replacement wishlist', 'success');
+            } else {
+                const date = document.getElementById('part-date').value || new Date().toISOString().split('T')[0];
+                v.partsDone.push({
+                    id: Date.now(),
+                    name,
+                    cost,
+                    date,
+                    odo,
+                    note
+                });
+                showToast('Logged replaced part', 'success');
+            }
+
+            saveAppData();
+            document.getElementById('part-name').value = '';
+            document.getElementById('part-cost').value = '';
+            document.getElementById('part-note').value = '';
+            document.getElementById('part-preset').value = '';
+            renderAll();
+        };
+
+        window.markPartReplaced = function(id) {
+            const v = getState();
+            const idx = v.partsTodo.findIndex(p => p.id === id);
+            if (idx === -1) return;
+
+            const [item] = v.partsTodo.splice(idx, 1);
+            v.partsDone.unshift({
+                id: Date.now(),
+                name: item.name,
+                cost: item.cost,
+                date: new Date().toISOString().split('T')[0],
+                odo: v.bike.odometer,
+                note: item.note || 'Replaced'
+            });
+
+            saveAppData();
+            renderAll();
+            showToast(`Marked "${item.name}" as replaced!`, 'success');
+        };
+
+        window.deletePartItem = function(id, listType) {
+            const v = getState();
+            if (listType === 'todo') {
+                v.partsTodo = v.partsTodo.filter(p => p.id !== id);
+            } else {
+                v.partsDone = v.partsDone.filter(p => p.id !== id);
+            }
+            saveAppData();
+            renderAll();
+            showToast('Part entry removed', 'info');
+        };
+
+        // 11. Render Functions
+        function renderDashboard() {
+            const v = getState();
+            const specs = v.bike.specs || VEHICLE_CATALOG["Hero"]["HF Deluxe"];
+            const odo = v.bike.odometer;
+
+            document.getElementById('header-bike-title').textContent = `${v.make} ${v.model}`;
+            document.getElementById('header-bike-year').textContent = v.year;
+            document.getElementById('header-reg-text').textContent = v.bike.regNumber;
+
+            if (v.bike.bannerDismissed) {
+                document.getElementById('install-banner').classList.add('hidden');
+            }
+
+            const paddedOdo = String(odo).padStart(6, '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            document.getElementById('dash-odo-display').innerHTML = `<span>${paddedOdo}</span><span class="text-xs font-sans font-semibold text-hero-red ml-1">KM</span>`;
+
+            const stats = computeMileageStats(v.fuelLogs, specs.avgMileage);
+            const sortedFuel = [...v.fuelLogs].sort((a, b) => b.odo - a.odo);
+            const lastFill = sortedFuel[0];
+
+            let estFuelLeft = specs.tank * 0.65;
+            if (lastFill) {
+                const kmSinceFill = Math.max(0, odo - lastFill.odo);
+                const startFuel = lastFill.fullTank ? specs.tank : Math.min(specs.tank, lastFill.liters + specs.reserve);
+                const burned = kmSinceFill / stats.avgMileage;
+                estFuelLeft = Math.max(0, +(startFuel - burned).toFixed(1));
+            } else {
+                estFuelLeft = +(specs.tank * 0.6).toFixed(1);
+            }
+
+            const fuelPct = Math.min(100, Math.max(4, Math.round((estFuelLeft / specs.tank) * 100)));
+            const estRange = Math.round(estFuelLeft * stats.avgMileage);
+
+            document.getElementById('dash-fuel-left').textContent = `~${estFuelLeft} L`;
+            document.getElementById('dash-est-range').textContent = `Est. Range: ~${estRange} km`;
+            document.getElementById('dash-tank-caption').textContent = `${specs.tank}L Cap (${specs.reserve}L Res)`;
+            document.getElementById('dash-res-label').textContent = `RES (${specs.reserve}L)`;
+            document.getElementById('dash-cap-label').textContent = `F (${specs.tank}L)`;
+
+            const fuelBar = document.getElementById('dash-fuel-bar');
+            fuelBar.style.width = `${fuelPct}%`;
+            fuelBar.className = estFuelLeft <= specs.reserve
+                ? 'h-full bg-red-500 transition-all duration-500'
+                : 'h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-500';
+
+            const totalFuelCost = v.fuelLogs.reduce((sum, f) => sum + (f.cost || 0), 0);
+            const totalServiceCost = v.serviceLogs.reduce((sum, s) => sum + (s.cost || 0), 0);
+            const totalReplacedCost = v.partsDone.reduce((sum, p) => sum + (p.cost || 0), 0);
+            const totalMaintCost = totalServiceCost + totalReplacedCost;
+            const costPerKm = (108.5 / stats.avgMileage).toFixed(2);
+
+            document.getElementById('dash-avg-mileage').textContent = stats.avgMileage;
+            document.getElementById('dash-total-fuel-cost').textContent = `₹${totalFuelCost.toLocaleString()}`;
+            document.getElementById('dash-cost-per-km').textContent = `₹${costPerKm} / km`;
+            document.getElementById('dash-total-maint-cost').textContent = `₹${totalMaintCost.toLocaleString()}`;
+
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            const cutoffStr = thirtyDaysAgo.toISOString().split('T')[0];
+
+            const recentFuel = v.fuelLogs.filter(f => f.date >= cutoffStr);
+            const spend30d = recentFuel.reduce((sum, f) => sum + (f.cost || 0), 0);
+            const liters30d = recentFuel.reduce((sum, f) => sum + (f.liters || 0), 0);
+            const todoBudget = v.partsTodo.reduce((sum, p) => sum + (p.cost || 0), 0);
+
+            document.getElementById('stat-30d-spend').textContent = `₹${spend30d.toLocaleString()}`;
+            document.getElementById('stat-30d-liters').textContent = `${liters30d.toFixed(1)} L fuel`;
+            document.getElementById('stat-total-tco').textContent = `₹${(totalFuelCost + totalMaintCost).toLocaleString()}`;
+            document.getElementById('stat-todo-budget').textContent = `₹${todoBudget.toLocaleString()}`;
+            document.getElementById('stat-todo-count').textContent = `${v.partsTodo.length} pending`;
+
+            document.getElementById('dash-engine-badge').textContent = specs.cc;
+            document.getElementById('dash-oil-label').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Engine Oil (${specs.oilGrade.replace('SAE ', '')})`;
+
+            const oilLogs = [...v.serviceLogs].filter(s => s.type === 'oil').sort((a, b) => b.odo - a.odo);
+            const lastOil = oilLogs[0];
+            const oilInterval = lastOil ? (lastOil.interval || specs.oilInt) : specs.oilInt;
+            const lastOilOdo = lastOil ? lastOil.odo : Math.max(0, odo - 1000);
+            const oilDriven = Math.max(0, odo - lastOilOdo);
+            const oilLeft = oilInterval - oilDriven;
+            const oilPct = Math.min(100, Math.max(0, Math.round((oilLeft / oilInterval) * 100)));
+
+            const oilRemEl = document.getElementById('dash-oil-remaining');
+            oilRemEl.textContent = oilLeft >= 0 ? `${oilLeft.toLocaleString()} km left` : `Overdue by ${Math.abs(oilLeft).toLocaleString()} km`;
+            oilRemEl.className = `font-mono font-semibold ${oilLeft < 300 ? 'text-red-400' : 'text-emerald-400'}`;
+            document.getElementById('dash-oil-bar').style.width = `${oilPct}%`;
+            document.getElementById('dash-oil-bar').className = `h-full rounded-full transition-all duration-500 ${oilLeft < 300 ? 'bg-red-500' : 'bg-emerald-500'}`;
+            document.getElementById('dash-oil-last').textContent = `Last: ${lastOilOdo.toLocaleString()} km`;
+            document.getElementById('dash-oil-int-label').textContent = `Interval: ${oilInterval.toLocaleString()} km`;
+
+            const genLogs = [...v.serviceLogs].filter(s => s.type === 'general').sort((a, b) => b.odo - a.odo);
+            const lastGen = genLogs[0];
+            const genInterval = 3000;
+            const lastGenOdo = lastGen ? lastGen.odo : Math.max(0, odo - 1000);
+            const genLeft = genInterval - Math.max(0, odo - lastGenOdo);
+            const genPct = Math.min(100, Math.max(0, Math.round((genLeft / genInterval) * 100)));
+
+            const srvRemEl = document.getElementById('dash-service-remaining');
+            srvRemEl.textContent = genLeft >= 0 ? `${genLeft.toLocaleString()} km left` : `Overdue by ${Math.abs(genLeft).toLocaleString()} km`;
+            srvRemEl.className = `font-mono font-semibold ${genLeft < 400 ? 'text-amber-400' : 'text-emerald-400'}`;
+            document.getElementById('dash-service-bar').style.width = `${genPct}%`;
+            document.getElementById('dash-service-last').textContent = `Last: ${lastGenOdo.toLocaleString()} km`;
+
+            const chainSince = Math.max(0, odo - (v.bike.lastChainLubeOdo || odo));
+            const chainStatusEl = document.getElementById('dash-chain-status');
+            if (specs.chainSlack === 'Belt Drive') {
+                chainStatusEl.textContent = 'CVT Belt Drive (Inspect every 5,000 km)';
+            } else {
+                chainStatusEl.textContent = chainSince >= 500
+                    ? `Due now! (${chainSince} km since last lube)`
+                    : `${chainSince} / 500 km since last lube`;
+                chainStatusEl.className = chainSince >= 500 ? 'text-[11px] text-amber-400 font-semibold' : 'text-[11px] text-gray-400';
+            }
+
+            const previewEl = document.getElementById('dash-upcoming-parts');
+            if (v.partsTodo.length === 0) {
+                previewEl.innerHTML = `<p class="text-xs text-gray-500 text-center py-2">No pending parts to replace. All good!</p>`;
+            } else {
+                previewEl.innerHTML = v.partsTodo.slice(0, 3).map(p => {
+                    const dot = p.priority === 'High' ? 'bg-red-500' : p.priority === 'Medium' ? 'bg-amber-400' : 'bg-emerald-400';
+                    return `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-hero-elevated/80 border border-hero-border">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full ${dot} shrink-0"></span>
+                                <div class="truncate">
+                                    <div class="text-xs font-semibold text-gray-200 truncate">${p.name}</div>
+                                    <div class="text-[10px] text-gray-400">Target: ${p.targetOdo ? p.targetOdo.toLocaleString() + ' km' : 'Soon'}</div>
+                                </div>
+                            </div>
+                            <span class="font-mono text-xs font-bold text-white shrink-0 ml-2">₹${p.cost}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderFuelTab() {
+            const v = getState();
+            const specs = v.bike.specs || VEHICLE_CATALOG["Hero"]["HF Deluxe"];
+            const stats = computeMileageStats(v.fuelLogs, specs.avgMileage);
+
+            document.getElementById('fuel-best-mileage').textContent = stats.bestMileage ? `Best: ${stats.bestMileage} km/L` : 'Best: -- km/L';
+
+            const chartEl = document.getElementById('mileage-chart');
+            const chartPoints = stats.chronological.filter(e => e.mileage).slice(-7);
+            if (chartPoints.length === 0) {
+                chartEl.innerHTML = `<div class="w-full text-center text-xs text-gray-500 pb-6">Log at least 2 Full-Tank fills to see mileage graph</div>`;
+            } else {
+                const maxVal = Math.max(...chartPoints.map(p => p.mileage), 75);
+                chartEl.innerHTML = chartPoints.map(p => {
+                    const hPct = Math.max(18, Math.round((p.mileage / maxVal) * 100));
+                    return `
+                        <div class="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                            <span class="text-[10px] font-mono font-bold text-emerald-400">${p.mileage}</span>
+                            <div class="w-full max-w-[32px] bg-gradient-to-t from-hero-red to-amber-400 rounded-t-lg transition-all duration-500" style="height: ${hPct}%;"></div>
+                            <span class="text-[9px] text-gray-500 font-mono">${p.date.slice(5)}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const listEl = document.getElementById('fuel-list');
+            if (stats.reverseChronological.length === 0) {
+                listEl.innerHTML = `<div class="rounded-2xl bg-hero-card border border-hero-border p-6 text-center text-xs text-gray-500">No petrol logs recorded for this bike yet.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = stats.reverseChronological.map(log => `
+                <div class="rounded-2xl bg-hero-card border border-hero-border p-3.5 flex items-center justify-between gap-3">
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-sm font-bold text-white">${log.odo.toLocaleString()} km</span>
+                            ${log.fullTank ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">Full Tank</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">Partial</span>'}
+                            ${log.mileage ? `<span class="text-[11px] font-mono font-bold text-amber-400">${log.mileage} km/L</span>` : ''}
+                        </div>
+                        <div class="text-xs text-gray-400 font-mono">${log.date} • ${log.liters.toFixed(2)} L @ ₹${log.rate}/L</div>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <span class="font-mono text-sm font-bold text-white">₹${log.cost}</span>
+                        <button onclick="deleteFuelLog(${log.id})" class="p-1.5 text-gray-500 hover:text-red-400 rounded-lg">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderServiceTab() {
+            const v = getState();
+            const specs = v.bike.specs || VEHICLE_CATALOG["Hero"]["HF Deluxe"];
+            document.getElementById('oil-spec-badge').textContent = `${specs.oilGrade.replace('SAE ', '')} (${specs.oilVol})`;
+
+            const listEl = document.getElementById('service-list');
+            const sorted = [...v.serviceLogs].sort((a, b) => b.odo - a.odo);
+
+            if (sorted.length === 0) {
+                listEl.innerHTML = `<div class="rounded-2xl bg-hero-card border border-hero-border p-6 text-center text-xs text-gray-500">No oil changes or service records yet.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = sorted.map(s => {
+                const isOil = s.type === 'oil';
+                return `
+                    <div class="rounded-2xl bg-hero-card border border-hero-border p-3.5 flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div class="p-2 rounded-xl ${isOil ? 'bg-amber-500/15 text-amber-400' : 'bg-blue-500/15 text-blue-400'} shrink-0 mt-0.5">
+                                <i data-lucide="${isOil ? 'droplets' : 'wrench'}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-white truncate">${s.title}</div>
+                                <div class="text-[11px] font-mono text-gray-400 mt-0.5">${s.date} • ${s.odo.toLocaleString()} km</div>
+                                ${s.notes ? `<p class="text-[11px] text-gray-400 mt-1 leading-snug">${s.notes}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="font-mono text-xs font-bold text-white">₹${s.cost}</span>
+                            <button onclick="deleteServiceLog(${s.id})" class="p-1 text-gray-500 hover:text-red-400">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPartsTab() {
+            const v = getState();
+            document.getElementById('badge-parts-todo').textContent = v.partsTodo.length;
+            document.getElementById('badge-parts-done').textContent = v.partsDone.length;
+
+            const todoEl = document.getElementById('parts-todo-list');
+            if (v.partsTodo.length === 0) {
+                todoEl.innerHTML = `<div class="rounded-2xl bg-hero-card border border-hero-border p-6 text-center text-xs text-gray-500">Your spare parts wishlist is empty.</div>`;
+            } else {
+                todoEl.innerHTML = v.partsTodo.map(p => {
+                    const badgeStyle = p.priority === 'High'
+                        ? 'bg-red-500/15 text-red-400 border-red-500/30'
+                        : p.priority === 'Medium'
+                        ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                        : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+
+                    return `
+                        <div class="rounded-2xl bg-hero-card border border-hero-border p-3.5 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-xs font-bold text-white">${p.name}</span>
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded border font-semibold ${badgeStyle}">${p.priority}</span>
+                                    </div>
+                                    <div class="text-[11px] font-mono text-gray-400 mt-0.5">Target: ${p.targetOdo ? p.targetOdo.toLocaleString() + ' km' : 'ASAP'} ${p.note ? '• ' + p.note : ''}</div>
+                                </div>
+                                <span class="font-mono text-sm font-bold text-amber-400 shrink-0">₹${p.cost}</span>
+                            </div>
+                            <div class="flex items-center justify-end gap-2 pt-1 border-t border-hero-border/60">
+                                <button onclick="deletePartItem(${p.id}, 'todo')" class="px-2.5 py-1.5 rounded-lg text-[11px] text-gray-400 hover:text-red-400">Remove</button>
+                                <button onclick="markPartReplaced(${p.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold flex items-center gap-1">
+                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Mark Replaced
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const doneEl = document.getElementById('parts-done-list');
+            if (v.partsDone.length === 0) {
+                doneEl.innerHTML = `<div class="rounded-2xl bg-hero-card border border-hero-border p-6 text-center text-xs text-gray-500">No replaced parts logged yet.</div>`;
+            } else {
+                doneEl.innerHTML = v.partsDone.map(p => `
+                    <div class="rounded-2xl bg-hero-card border border-hero-border p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-gray-200 truncate">${p.name}</div>
+                            <div class="text-[11px] font-mono text-gray-400 mt-0.5">${p.date} • ${p.odo.toLocaleString()} km</div>
+                            ${p.note ? `<div class="text-[11px] text-gray-500 truncate mt-0.5">${p.note}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="font-mono text-xs font-bold text-emerald-400">₹${p.cost}</span>
+                            <button onclick="deletePartItem(${p.id}, 'done')" class="p-1 text-gray-500 hover:text-red-400">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderSpecsModal() {
+            const v = getState();
+            const specs = v.bike.specs || VEHICLE_CATALOG["Hero"]["HF Deluxe"];
+            document.getElementById('specs-modal-title').textContent = `${v.make} ${v.model} (${v.year}) Specs`;
+
+            const rows = [
+                ['Engine & Gearbox', specs.cc],
+                ['Fuel Tank Capacity', `${specs.tank} Liters`],
+                ['Reserve Fuel Capacity', `${specs.reserve} Liters`],
+                ['Recommended Engine Oil', `${specs.oilGrade} (${specs.oilVol})`],
+                ['Oil Change Interval', `Every ${specs.oilInt.toLocaleString()} km`],
+                ['Expected Mileage', `~${specs.avgMileage} km/L`],
+                ['Tyre Pressure (Front)', specs.tyreF],
+                ['Tyre Pressure (Rear Solo/Pillion)', specs.tyreR],
+                ['Spark Plug', specs.plug],
+                ['Drive Chain Slack / Type', specs.chainSlack],
+                ['Battery Spec', specs.battery]
+            ];
+
+            document.getElementById('specs-modal-body').innerHTML = `
+                <div class="divide-y divide-hero-border rounded-xl bg-hero-elevated border border-hero-border overflow-hidden">
+                    ${rows.map(([k, val]) => `
+                        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <span class="text-gray-400">${k}</span>
+                            <span class="font-mono font-semibold text-white text-right">${val}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/90 leading-relaxed">
+                    <b>Pro Tip:</b> Check tyre pressure every 15 days and clean/lube the drive chain every 500 km (or after riding in rain) for peak mileage and smooth gear shifts.
+                </div>
+            `;
+        }
+
+        // 12. Backup, Export & Reset
+        window.exportBackup = function() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vishnus_garage_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON backup downloaded', 'success');
+        };
+
+        window.exportCSV = function() {
+            const v = getState();
+            const rows = [['Category', 'Date', 'Odometer_KM', 'Title_Item', 'Liters', 'Cost_INR', 'Notes']];
+            v.fuelLogs.forEach(f => rows.push(['Fuel', f.date, f.odo, f.fullTank ? 'Full Tank' : 'Partial Fill', f.liters, f.cost, `@ ${f.rate}/L`]));
+            v.serviceLogs.forEach(s => rows.push([s.type === 'oil' ? 'Engine Oil' : 'Service', s.date, s.odo, s.title, '', s.cost, s.notes || '']));
+            v.partsDone.forEach(p => rows.push(['Part Replaced', p.date, p.odo, p.name, '', p.cost, p.note || '']));
+
+            const csvContent = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${v.make}_${v.model}_logs_${new Date().toISOString().split('T')[0]}.csv`.replace(/\s+/g, '_');
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV spreadsheet exported', 'success');
+        };
+
+        window.importBackup = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const imported = JSON.parse(evt.target.result);
+                    if (imported && imported.vehicles && imported.activeId) {
+                        appData = imported;
+                        saveAppData();
+                        renderAll();
+                        window.closeModal('backup-modal');
+                        showToast('Garage backup restored!', 'success');
+                    } else {
+                        showToast('Invalid backup file format', 'error');
+                    }
+                } catch (err) {
+                    showToast('Could not read JSON file', 'error');
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        window.resetDemoData = function() {
+            if (!confirm('Reset all garage data back to default sample logs?')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            loadAppData();
+            saveAppData();
+            renderAll();
+            window.closeModal('backup-modal');
+            showToast('Reset to sample garage data', 'info');
+        };
+
+        // 13. Initialize & Render All
+        function syncDefaultFormInputs() {
+            const v = getState();
+            const today = new Date().toISOString().split('T')[0];
+            ['fuel-date', 'oil-date', 'srv-date', 'part-date'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.value) el.value = today;
+            });
+            document.getElementById('fuel-odo').value = v.bike.odometer;
+            document.getElementById('oil-odo').value = v.bike.odometer;
+            document.getElementById('srv-odo').value = v.bike.odometer;
+        }
+
+        function renderAll() {
+            renderVehicleSwitcher();
+            syncDefaultFormInputs();
+            renderDashboard();
+            renderFuelTab();
+            renderServiceTab();
+            renderPartsTab();
+            lucide.createIcons();
+        }
+
+        loadAppData();
+        populatePartPresets();
+        renderAll();
+        initFirebaseFromSaved();
+    </script>
+</body>
+</html>
